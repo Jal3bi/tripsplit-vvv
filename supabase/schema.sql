@@ -1,0 +1,130 @@
+-- TripSplit Database Schema for Supabase (PostgreSQL + Realtime)
+-- Run this script in your Supabase Project -> SQL Editor
+
+-- Enable UUID extension
+create extension if not exists "pgcrypto";
+
+-- 1. TRIPS TABLE
+create table if not exists public.trips (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  origin text not null,
+  destination text not null,
+  start_date date not null,
+  end_date date not null,
+  base_currency text not null default 'INR',
+  join_code text not null unique,
+  status text not null default 'active' check (status in ('active', 'closed')),
+  closed_at timestamptz null,
+  version integer not null default 1,
+  is_demo boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- 2. MEMBERS TABLE
+create table if not exists public.members (
+  id uuid primary key default gen_random_uuid(),
+  trip_id uuid not null references public.trips(id) on delete cascade,
+  name text not null,
+  role text not null default 'member' check (role in ('admin', 'member')),
+  status text not null default 'active' check (status in ('active', 'left')),
+  joined_at timestamptz not null default now(),
+  left_at timestamptz null,
+  avatar_color text not null default '#2563EB',
+  upi_id text null,
+  created_at timestamptz not null default now()
+);
+
+-- 3. ROUTE STOPS TABLE
+create table if not exists public.stops (
+  id uuid primary key default gen_random_uuid(),
+  trip_id uuid not null references public.trips(id) on delete cascade,
+  name text not null,
+  order_index double precision not null,
+  travel_mode_to_next text not null default 'car' check (
+    travel_mode_to_next in ('car', 'bus', 'train', 'flight', 'bike', 'walking', 'none')
+  ),
+  arrival_at timestamptz null,
+  departure_at timestamptz null,
+  duration_hours double precision null,
+  notes text null,
+  lat double precision null,
+  lng double precision null,
+  version integer not null default 1,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- 4. EXPENSES TABLE
+create table if not exists public.expenses (
+  id uuid primary key default gen_random_uuid(),
+  trip_id uuid not null references public.trips(id) on delete cascade,
+  title text not null,
+  amount_cents bigint not null check (amount_cents > 0),
+  category text not null check (
+    category in ('stay', 'food', 'transport', 'activities', 'shopping', 'other')
+  ),
+  expense_date timestamptz not null,
+  paid_by_member_id uuid not null references public.members(id) on delete cascade,
+  split_type text not null default 'equal' check (split_type in ('equal', 'exact')),
+  is_fixed_advance boolean not null default false,
+  notes text null,
+  created_by_member_id uuid null references public.members(id) on delete set null,
+  version integer not null default 1,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- 5. EXPENSE SPLITS TABLE
+create table if not exists public.expense_splits (
+  id uuid primary key default gen_random_uuid(),
+  expense_id uuid not null references public.expenses(id) on delete cascade,
+  member_id uuid not null references public.members(id) on delete cascade,
+  amount_cents bigint not null check (amount_cents >= 0),
+  is_explicit_override boolean not null default false,
+  unique (expense_id, member_id)
+);
+
+-- 6. SETTLEMENT PAYMENTS TRACKING TABLE
+create table if not exists public.settlement_payments (
+  id uuid primary key default gen_random_uuid(),
+  trip_id uuid not null references public.trips(id) on delete cascade,
+  from_member_id uuid not null references public.members(id) on delete cascade,
+  to_member_id uuid not null references public.members(id) on delete cascade,
+  amount_cents bigint not null check (amount_cents > 0),
+  is_paid boolean not null default true,
+  paid_at timestamptz not null default now(),
+  note text null
+);
+
+-- Indexes for performance
+create index if not exists idx_trips_join_code on public.trips(join_code);
+create index if not exists idx_members_trip_id on public.members(trip_id);
+create index if not exists idx_stops_trip_order on public.stops(trip_id, order_index);
+create index if not exists idx_expenses_trip_date on public.expenses(trip_id, expense_date);
+create index if not exists idx_splits_expense_id on public.expense_splits(expense_id);
+create index if not exists idx_settlement_trip_id on public.settlement_payments(trip_id);
+
+-- Row Level Security (Open collaborative link-based access for hackathon multi-user UX)
+alter table public.trips enable row level security;
+alter table public.members enable row level security;
+alter table public.stops enable row level security;
+alter table public.expenses enable row level security;
+alter table public.expense_splits enable row level security;
+alter table public.settlement_payments enable row level security;
+
+create policy "Public trip access" on public.trips for all using (true) with check (true);
+create policy "Public member access" on public.members for all using (true) with check (true);
+create policy "Public stop access" on public.stops for all using (true) with check (true);
+create policy "Public expense access" on public.expenses for all using (true) with check (true);
+create policy "Public split access" on public.expense_splits for all using (true) with check (true);
+create policy "Public settlement access" on public.settlement_payments for all using (true) with check (true);
+
+-- Enable Supabase Realtime for collaborative live updates
+alter publication supabase_realtime add table public.trips;
+alter publication supabase_realtime add table public.members;
+alter publication supabase_realtime add table public.stops;
+alter publication supabase_realtime add table public.expenses;
+alter publication supabase_realtime add table public.expense_splits;
+alter publication supabase_realtime add table public.settlement_payments;
