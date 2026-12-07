@@ -170,8 +170,8 @@ export function RouteMap({ stops, selectedStopId, onSelectStop }: RouteMapProps)
   }
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <div ref={containerRef} className="h-72 w-full sm:h-80" />
+    <div className="relative z-0 isolate overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div ref={containerRef} className="z-0 h-72 w-full sm:h-80" />
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/80 px-4 py-2 text-xs text-slate-600">
         <span className="font-medium">
           Interactive Route Map ({geocodedStops.length}/{stops.length} stops plotted)

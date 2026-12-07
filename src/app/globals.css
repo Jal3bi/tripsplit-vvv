@@ -8,6 +8,12 @@
   }
 }
 
+/* Trap Leaflet internal z-indices (400-1000) inside their own stacking context */
+.leaflet-container {
+  isolation: isolate;
+  z-index: 0 !important;
+}
+
 /* Custom subtle scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
