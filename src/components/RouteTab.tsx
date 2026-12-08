@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { findKnownPlace } from '@/lib/place-knowledge';
 import {
+  MAX_WALKING_LEG_KM,
   TRAVEL_MODE_META,
   computeCarbonFootprint,
   estimateLegTravel,
@@ -438,58 +439,73 @@ export function RouteTab({
                   </div>
 
                   {/* Connector & Travel Mode Selector between consecutive stops */}
-                  {nextStop && (
-                    <div className="relative ml-7 flex flex-wrap items-center justify-between gap-2 border-l-2 border-dashed border-slate-300 py-1.5 pl-5 dark:border-slate-700">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2 py-1 text-xs font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                          <TravelModeIcon
-                            mode={
-                              stop.travel_mode_to_next === 'none'
-                                ? 'car'
-                                : stop.travel_mode_to_next
-                            }
-                            className="h-3.5 w-3.5 text-[#FF5A5F]"
-                          />
-                          <select
-                            aria-label={`Travel mode from ${stop.name} to ${nextStop.name}`}
-                            disabled={isClosed}
-                            value={
-                              stop.travel_mode_to_next === 'none'
-                                ? 'car'
-                                : stop.travel_mode_to_next
-                            }
-                            onChange={(e) =>
-                              onChangeLegMode(stop.id, e.target.value as TravelMode)
-                            }
-                            className="bg-transparent text-xs font-semibold text-slate-800 outline-none disabled:cursor-not-allowed dark:text-slate-100"
-                          >
-                            {TRAVEL_MODES.map((m) => (
-                              <option key={m} value={m} className="dark:bg-slate-800">
-                                {TRAVEL_MODE_META[m].label}
-                              </option>
-                            ))}
-                          </select>
-                        </span>
-
-                        {legEst && legEst.distanceKm !== null && (
-                          <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                            ~{legEst.distanceKm} km · {legEst.durationLabel}
+                  {nextStop && (() => {
+                    const currentMode: TravelMode =
+                      stop.travel_mode_to_next === 'none'
+                        ? 'car'
+                        : stop.travel_mode_to_next;
+                    const tooFarToWalk =
+                      legEst?.distanceKm != null && legEst.distanceKm > MAX_WALKING_LEG_KM;
+                    return (
+                      <div className="relative ml-7 flex flex-wrap items-center justify-between gap-2 border-l-2 border-dashed border-slate-300 py-1.5 pl-5 dark:border-slate-700">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2 py-1 text-xs font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                            <TravelModeIcon
+                              mode={currentMode}
+                              className="h-3.5 w-3.5 text-[#FF5A5F]"
+                            />
+                            <select
+                              aria-label={`Travel mode from ${stop.name} to ${nextStop.name}`}
+                              disabled={isClosed}
+                              value={currentMode}
+                              onChange={(e) => {
+                                const nextMode = e.target.value as TravelMode;
+                                if (nextMode === 'walking' && tooFarToWalk) return;
+                                onChangeLegMode(stop.id, nextMode);
+                              }}
+                              className="bg-transparent text-xs font-semibold text-slate-800 outline-none disabled:cursor-not-allowed dark:text-slate-100"
+                            >
+                              {TRAVEL_MODES.map((m) => (
+                                <option
+                                  key={m}
+                                  value={m}
+                                  disabled={m === 'walking' && tooFarToWalk}
+                                  className="dark:bg-slate-800"
+                                >
+                                  {m === 'walking' && tooFarToWalk
+                                    ? `Walking (≤${MAX_WALKING_LEG_KM} km legs only)`
+                                    : TRAVEL_MODE_META[m].label}
+                                </option>
+                              ))}
+                            </select>
                           </span>
+
+                          {legEst && legEst.distanceKm !== null && (
+                            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                              ~{legEst.distanceKm} km · {legEst.durationLabel}
+                            </span>
+                          )}
+
+                          {currentMode === 'walking' && tooFarToWalk && (
+                            <span className="rounded-md bg-orange-50 px-2 py-0.5 text-[10px] font-semibold text-orange-800 dark:bg-orange-950/60 dark:text-orange-300">
+                              Over {MAX_WALKING_LEG_KM} km — consider Car, Bus, or Train
+                            </span>
+                          )}
+                        </div>
+
+                        {!isClosed && (
+                          <button
+                            type="button"
+                            onClick={() => openAddModal({ afterStopId: stop.id })}
+                            className="inline-flex items-center gap-1 rounded-full border border-dashed border-rose-300 bg-rose-50/70 px-2.5 py-1 text-[11px] font-semibold text-[#FF5A5F] transition hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/70"
+                          >
+                            <Plus className="h-3 w-3" /> Insert stop between {stop.name} &amp;{' '}
+                            {nextStop.name}
+                          </button>
                         )}
                       </div>
-
-                      {!isClosed && (
-                        <button
-                          type="button"
-                          onClick={() => openAddModal({ afterStopId: stop.id })}
-                          className="inline-flex items-center gap-1 rounded-full border border-dashed border-rose-300 bg-rose-50/70 px-2.5 py-1 text-[11px] font-semibold text-[#FF5A5F] transition hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/70"
-                        >
-                          <Plus className="h-3 w-3" /> Insert stop between {stop.name} &amp;{' '}
-                          {nextStop.name}
-                        </button>
-                      )}
-                    </div>
-                  )}
+                    );
+                  })()}
                 </div>
               );
             })}
@@ -520,6 +536,26 @@ export function RouteTab({
               </span>
             </div>
 
+            {carbon.modeBreakdown.length > 0 && (
+              <div className="mt-2.5 flex flex-wrap gap-1.5">
+                {carbon.modeBreakdown.map((item) => (
+                  <span
+                    key={item.mode}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-200"
+                  >
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{ backgroundColor: item.color }}
+                    />
+                    <span>{item.label}</span>
+                    <span className="font-mono text-slate-500 dark:text-slate-400">
+                      {item.distanceKm} km
+                    </span>
+                  </span>
+                ))}
+              </div>
+            )}
+
             <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
               <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-800 dark:bg-slate-800/60">
                 <div className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -539,12 +575,32 @@ export function RouteTab({
               </div>
             </div>
 
-            {carbon.savedVsFlightKg > 0 && (
+            {carbon.savedVsCarKg > 0 ? (
               <div className="mt-2.5 flex items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
                 <Leaf className="h-3.5 w-3.5 shrink-0" />
                 <span>
-                  Saved ~{carbon.savedVsFlightKg} kg CO₂ vs. taking flights for these legs!
+                  Saved ~{carbon.savedVsCarKg} kg CO₂ vs. driving cars for all legs (Car baseline:{' '}
+                  {carbon.carBaselineCo2Kg} kg CO₂)
                 </span>
+              </div>
+            ) : carbon.totalCo2Kg > carbon.carBaselineCo2Kg ? (
+              <div className="mt-2.5 rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 text-xs font-medium text-orange-900 dark:border-orange-900/60 dark:bg-orange-950/40 dark:text-orange-200">
+                ~{Math.round((carbon.totalCo2Kg - carbon.carBaselineCo2Kg) * 10) / 10} kg higher
+                CO₂ than driving cars for all legs (Car baseline: {carbon.carBaselineCo2Kg} kg)
+              </div>
+            ) : (
+              <div className="mt-2.5 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:bg-slate-800/70 dark:text-slate-300">
+                Matches standard car travel baseline ({carbon.carBaselineCo2Kg} kg CO₂).
+              </div>
+            )}
+
+            {carbon.unrealisticWalkLegs.length > 0 && (
+              <div className="mt-2 rounded-lg border border-orange-300 bg-orange-50 px-3 py-2 text-[11px] font-medium text-orange-900 dark:border-orange-800 dark:bg-orange-950/50 dark:text-orange-200">
+                Unrealistic walking distance (&gt;{MAX_WALKING_LEG_KM} km):{' '}
+                {carbon.unrealisticWalkLegs
+                  .map((l) => `${l.fromName} → ${l.toName} (~${l.distanceKm} km)`)
+                  .join(', ')}
+                . Switch those legs to Car, Bus, or Train.
               </div>
             )}
           </div>
@@ -723,7 +779,9 @@ export function RouteTab({
                   >
                     {TRAVEL_MODES.map((m) => (
                       <option key={m} value={m}>
-                        {TRAVEL_MODE_META[m].label}
+                        {m === 'walking'
+                          ? `${TRAVEL_MODE_META[m].label} (≤${MAX_WALKING_LEG_KM} km legs)`
+                          : TRAVEL_MODE_META[m].label}
                       </option>
                     ))}
                   </select>

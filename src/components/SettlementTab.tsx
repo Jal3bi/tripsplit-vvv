@@ -1246,9 +1246,9 @@ export function SettlementTab({
                   <span className="font-mono">{carbon.totalCo2Kg} kg</span> group total)
                 </span>
               </div>
-              {carbon.savedVsFlightKg > 0 && (
+              {carbon.savedVsCarKg > 0 && (
                 <span className="rounded-full bg-emerald-600 px-3 py-1 font-mono text-[11px] font-bold text-white">
-                  Saved ~{carbon.savedVsFlightKg} kg CO₂ vs flying
+                  Saved ~{carbon.savedVsCarKg} kg CO₂ vs. driving cars
                 </span>
               )}
             </div>

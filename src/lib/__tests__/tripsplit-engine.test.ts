@@ -246,6 +246,11 @@ describe('TripSplit Deterministic Engine', () => {
 
     const carbon = computeCarbonFootprint(bundle.stops, bundle.members.length);
     expect(carbon.totalDistanceKm).toBeGreaterThan(500);
+    expect(carbon.walkingDistanceKm).toBeGreaterThan(0);
+    expect(carbon.walkingDistanceKm).toBeLessThanOrEqual(25);
+    expect(carbon.unrealisticWalkLegs).toEqual([]);
+    expect(carbon.carBaselineCo2Kg).toBeGreaterThan(carbon.totalCo2Kg);
+    expect(carbon.savedVsCarKg).toBeGreaterThan(0);
     expect(carbon.savedVsFlightKg).toBeGreaterThan(0);
 
     const burn = computeBudgetBurnRate(

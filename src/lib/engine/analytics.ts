@@ -9,6 +9,7 @@ import type {
   ExpenseWithSplits,
   Member,
   MemberFinancialSummary,
+  ModeDistanceBreakdown,
   SettlementPayment,
   SimplifiedTransfer,
   Stop,
@@ -455,36 +456,82 @@ export function computeTripAwards(
   return awards;
 }
 
+/** Maximum realistic single-leg walking distance between consecutive trip stops (km). */
+export const MAX_WALKING_LEG_KM = 25;
+
 export function computeCarbonFootprint(
   stops: Stop[],
   memberCount: number
 ): CarbonFootprintSummary {
   const sorted = [...stops].sort((a, b) => a.order_index - b.order_index);
+  const groupSize = Math.max(1, memberCount);
   let totalDistanceKm = 0;
+  let walkingDistanceKm = 0;
   let co2PerPersonKg = 0;
+  let carBaselinePerPersonKg = 0;
   let flightBaselinePerPersonKg = 0;
   let legCount = 0;
+  const unrealisticWalkLegs: Array<{
+    fromName: string;
+    toName: string;
+    distanceKm: number;
+  }> = [];
+  const modeMap = new Map<TravelMode, { distanceKm: number; co2PerPersonKg: number }>();
 
   for (let i = 0; i < sorted.length - 1; i++) {
     const from = sorted[i];
     const to = sorted[i + 1];
-    const mode =
+    const mode: TravelMode =
       from.travel_mode_to_next === 'none' ? 'car' : from.travel_mode_to_next;
     const est = estimateLegTravel(from, to, mode);
     if (est.distanceKm && est.distanceKm > 0) {
       legCount += 1;
       totalDistanceKm += est.distanceKm;
       const factor = TRAVEL_MODE_META[mode]?.co2KgPerPassengerKm ?? 0.1;
-      co2PerPersonKg += est.distanceKm * factor;
+      const legPerPersonKg = est.distanceKm * factor;
+      co2PerPersonKg += legPerPersonKg;
+      carBaselinePerPersonKg +=
+        est.distanceKm * TRAVEL_MODE_META.car.co2KgPerPassengerKm;
       flightBaselinePerPersonKg +=
         est.distanceKm * TRAVEL_MODE_META.flight.co2KgPerPassengerKm;
+
+      if (mode === 'walking') {
+        walkingDistanceKm += est.distanceKm;
+        if (est.distanceKm > MAX_WALKING_LEG_KM) {
+          unrealisticWalkLegs.push({
+            fromName: from.name,
+            toName: to.name,
+            distanceKm: est.distanceKm,
+          });
+        }
+      }
+
+      const prev = modeMap.get(mode) ?? { distanceKm: 0, co2PerPersonKg: 0 };
+      modeMap.set(mode, {
+        distanceKm: prev.distanceKm + est.distanceKm,
+        co2PerPersonKg: prev.co2PerPersonKg + legPerPersonKg,
+      });
     }
   }
 
-  const groupSize = Math.max(1, memberCount);
+  const modeBreakdown: ModeDistanceBreakdown[] = Array.from(modeMap.entries()).map(
+    ([mode, agg]) => ({
+      mode,
+      label: TRAVEL_MODE_META[mode]?.label ?? mode,
+      distanceKm: agg.distanceKm,
+      co2Kg: Math.round(agg.co2PerPersonKg * groupSize * 10) / 10,
+      color: TRAVEL_MODE_META[mode]?.color ?? '#64748B',
+    })
+  );
+
   const roundedPerPerson = Math.round(co2PerPersonKg * 10) / 10;
   const roundedTotal = Math.round(co2PerPersonKg * groupSize * 10) / 10;
+  const roundedCar = Math.round(carBaselinePerPersonKg * groupSize * 10) / 10;
   const roundedFlight = Math.round(flightBaselinePerPersonKg * groupSize * 10) / 10;
+  const savedVsCarKg = Math.max(
+    0,
+    Math.round((roundedCar - roundedTotal) * 10) / 10
+  );
   const savedVsFlightKg = Math.max(
     0,
     Math.round((roundedFlight - roundedTotal) * 10) / 10
@@ -492,8 +539,13 @@ export function computeCarbonFootprint(
 
   return {
     totalDistanceKm,
+    walkingDistanceKm,
+    unrealisticWalkLegs,
+    modeBreakdown,
     totalCo2Kg: roundedTotal,
     co2PerPersonKg: roundedPerPerson,
+    carBaselineCo2Kg: roundedCar,
+    savedVsCarKg,
     flightBaselineCo2Kg: roundedFlight,
     savedVsFlightKg,
     legCount,

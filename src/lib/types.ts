@@ -180,10 +180,27 @@ export interface TripAward {
   icon: 'bank' | 'peak' | 'late' | 'category';
 }
 
+export interface ModeDistanceBreakdown {
+  mode: TravelMode;
+  label: string;
+  distanceKm: number;
+  co2Kg: number;
+  color: string;
+}
+
 export interface CarbonFootprintSummary {
   totalDistanceKm: number;
+  walkingDistanceKm: number;
+  unrealisticWalkLegs: Array<{
+    fromName: string;
+    toName: string;
+    distanceKm: number;
+  }>;
+  modeBreakdown: ModeDistanceBreakdown[];
   totalCo2Kg: number;
   co2PerPersonKg: number;
+  carBaselineCo2Kg: number;
+  savedVsCarKg: number;
   flightBaselineCo2Kg: number;
   savedVsFlightKg: number;
   legCount: number;

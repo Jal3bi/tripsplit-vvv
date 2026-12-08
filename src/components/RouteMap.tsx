@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import 'leaflet/dist/leaflet.css';
-import type { Stop } from '@/lib/types';
+import type { Stop, TravelMode } from '@/lib/types';
 import { TRAVEL_MODE_META, estimateLegTravel } from '@/lib/tripsplit-engine';
 import { MapPin } from 'lucide-react';
 
@@ -120,6 +120,10 @@ export function RouteMap({ stops, selectedStopId, onSelectStop }: RouteMapProps)
         });
 
         const marker = L.marker(coords, { icon });
+        marker.bindTooltip(`#${index + 1} ${stop.name}`, {
+          direction: 'top',
+          offset: [0, -14],
+        });
         marker.bindPopup(
           `<div style="font-family: system-ui, sans-serif; min-width: 140px;">
             <div style="font-weight: 700; font-size: 13px; color: #0f172a;">#${index + 1} ${stop.name}</div>
@@ -190,21 +194,31 @@ export function RouteMap({ stops, selectedStopId, onSelectStop }: RouteMapProps)
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-slate-200/70 pt-1.5 text-[11px] dark:border-slate-800">
-          {(['train', 'car', 'bus', 'flight', 'bike', 'walking'] as const).map((m) => (
-            <span key={m} className="inline-flex items-center gap-1.5">
-              <span
-                className="inline-block h-0.5 w-3.5"
-                style={{
-                  backgroundColor: TRAVEL_MODE_META[m].color,
-                  borderTop:
-                    m === 'flight' || m === 'walking'
-                      ? `2px dashed ${TRAVEL_MODE_META[m].color}`
-                      : undefined,
-                }}
-              />
-              {TRAVEL_MODE_META[m].label}
-            </span>
-          ))}
+          {(() => {
+            const activeModes: TravelMode[] = [];
+            for (let i = 0; i < geocodedStops.length - 1; i++) {
+              const raw = geocodedStops[i].travel_mode_to_next;
+              const m: TravelMode = raw === 'none' ? 'car' : raw;
+              if (!activeModes.includes(m)) activeModes.push(m);
+            }
+            const legendModes: TravelMode[] =
+              activeModes.length > 0 ? activeModes : ['train', 'car', 'bus'];
+            return legendModes.map((m) => (
+              <span key={m} className="inline-flex items-center gap-1.5">
+                <span
+                  className="inline-block h-0.5 w-3.5"
+                  style={{
+                    backgroundColor: TRAVEL_MODE_META[m].color,
+                    borderTop:
+                      m === 'flight' || m === 'walking'
+                        ? `2px dashed ${TRAVEL_MODE_META[m].color}`
+                        : undefined,
+                  }}
+                />
+                {TRAVEL_MODE_META[m].label}
+              </span>
+            ));
+          })()}
         </div>
       </div>
     </div>
