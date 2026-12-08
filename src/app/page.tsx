@@ -39,6 +39,7 @@ export default function HomePage() {
   const [endDate, setEndDate] = useState('2026-12-15');
   const [baseCurrency, setBaseCurrency] = useState('INR');
   const [creatorName, setCreatorName] = useState('');
+  const [creatorPasscode, setCreatorPasscode] = useState('');
   const [creatorUpi, setCreatorUpi] = useState('');
   const [travelMode, setTravelMode] = useState<TravelMode>('train');
   const [creating, setCreating] = useState(false);
@@ -96,6 +97,10 @@ export default function HomePage() {
       setCreateErr('Please fill all required fields.');
       return;
     }
+    if (!/^\d{4}$/.test(creatorPasscode.trim())) {
+      setCreateErr('Please set a 4-digit Admin PIN to protect your account.');
+      return;
+    }
     if (endDate < startDate) {
       setCreateErr('End date must be on or after start date.');
       return;
@@ -112,6 +117,7 @@ export default function HomePage() {
         baseCurrency,
         creatorName,
         creatorUpiId: creatorUpi,
+        creatorPasscode: creatorPasscode.trim(),
         travelMode,
       });
       if (typeof window !== 'undefined' && bundle.members[0]) {
@@ -559,17 +565,37 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Your UPI ID (Optional)
-                </label>
-                <input
-                  type="text"
-                  value={creatorUpi}
-                  onChange={(e) => setCreatorUpi(e.target.value)}
-                  placeholder="e.g. aman@okaxis"
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                />
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Your 4-Digit Admin PIN *
+                  </label>
+                  <input
+                    type="password"
+                    inputMode="numeric"
+                    maxLength={4}
+                    required
+                    value={creatorPasscode}
+                    onChange={(e) => setCreatorPasscode(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                    placeholder="e.g. 1234"
+                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 font-mono text-sm tracking-widest text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  />
+                  <p className="mt-1 text-[10px] text-slate-400">
+                    Prevents other trip members from accessing your Admin controls.
+                  </p>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Your UPI ID (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={creatorUpi}
+                    onChange={(e) => setCreatorUpi(e.target.value)}
+                    placeholder="e.g. aman@okaxis"
+                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  />
+                </div>
               </div>
 
               <div className="flex justify-end gap-2 pt-2">

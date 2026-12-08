@@ -33,6 +33,7 @@ create table if not exists public.members (
   left_at timestamptz null,
   avatar_color text not null default '#2563EB',
   upi_id text null,
+  passcode text null,
   created_at timestamptz not null default now()
 );
 

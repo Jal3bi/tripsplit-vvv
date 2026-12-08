@@ -47,6 +47,7 @@ export interface Member {
   left_at: string | null; // ISO timestamp
   avatar_color: string;
   upi_id: string | null;
+  passcode?: string | null;
   created_at: string;
 }
 

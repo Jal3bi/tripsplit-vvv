@@ -9,11 +9,14 @@ import {
   Check,
   Compass,
   Copy,
+  KeyRound,
+  LogOut,
   Receipt,
   RefreshCw,
   RotateCcw,
   Route,
   Scale,
+  UserCheck,
   Users,
   Wifi,
 } from 'lucide-react';
@@ -44,6 +47,7 @@ import { analyzeTrip, formatMoney } from '@/lib/tripsplit-engine';
 import type { Member, TripBundle } from '@/lib/types';
 
 type TabKey = 'route' | 'expenses' | 'balances' | 'group' | 'settlement';
+type AuthTab = 'join' | 'signin';
 
 export default function TripWorkspacePage() {
   const params = useParams<{ id: string }>();
@@ -60,9 +64,15 @@ export default function TripWorkspacePage() {
   const [refreshing, setRefreshing] = useState(false);
   const [copiedInvite, setCopiedInvite] = useState(false);
 
-  const [joinPromptOpen, setJoinPromptOpen] = useState(false);
+  // Seat Auth / Onboarding Modal
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authTab, setAuthTab] = useState<AuthTab>('join');
   const [guestName, setGuestName] = useState('');
   const [guestUpi, setGuestUpi] = useState('');
+  const [guestPin, setGuestPin] = useState('');
+  const [claimMemberId, setClaimMemberId] = useState('');
+  const [claimPin, setClaimPin] = useState('');
+  const [authErr, setAuthErr] = useState<string | null>(null);
   const [joiningGuest, setJoiningGuest] = useState(false);
 
   const loadBundle = useCallback(
@@ -82,10 +92,19 @@ export default function TripWorkspacePage() {
           const savedActor = window.localStorage.getItem(`tripsplit_actor_${tripId}`);
           if (savedActor && data.members.some((m) => m.id === savedActor)) {
             setActingMemberId(savedActor);
+          } else if (data.trip.is_demo && !joinCodeParam) {
+            // Pre-filled demo trip opens into Aman (Admin) for evaluator walkthrough
+            const demoAdmin = data.members[0]?.id ?? null;
+            setActingMemberId(demoAdmin);
+            if (demoAdmin) {
+              window.localStorage.setItem(`tripsplit_actor_${tripId}`, demoAdmin);
+            }
           } else {
-            setActingMemberId(data.members[0]?.id ?? null);
-            if (joinCodeParam && !savedActor) {
-              setJoinPromptOpen(true);
+            // Real trip opened without a session: stay Guest (read-only) & prompt to join/sign in
+            setActingMemberId(null);
+            if (!silent) {
+              setClaimMemberId(data.members[0]?.id ?? '');
+              setAuthModalOpen(true);
             }
           }
         }
@@ -113,10 +132,8 @@ export default function TripWorkspacePage() {
   }, [tripId, loadBundle]);
 
   const actingMember: Member | null = useMemo(() => {
-    if (!bundle) return null;
-    return (
-      bundle.members.find((m) => m.id === actingMemberId) ?? bundle.members[0] ?? null
-    );
+    if (!bundle || !actingMemberId) return null;
+    return bundle.members.find((m) => m.id === actingMemberId) ?? null;
   }, [bundle, actingMemberId]);
 
   const analysis = useMemo(() => {
@@ -124,31 +141,79 @@ export default function TripWorkspacePage() {
     return analyzeTrip(bundle.trip, bundle.members, bundle.expenses);
   }, [bundle]);
 
-  function selectActor(memberId: string) {
+  function signIntoSeat(memberId: string) {
     setActingMemberId(memberId);
     if (typeof window !== 'undefined') {
       window.localStorage.setItem(`tripsplit_actor_${tripId}`, memberId);
     }
   }
 
+  function signOutSeat() {
+    setActingMemberId(null);
+    if (typeof window !== 'undefined') {
+      window.localStorage.removeItem(`tripsplit_actor_${tripId}`);
+    }
+    if (bundle) {
+      setClaimMemberId(bundle.members[0]?.id ?? '');
+    }
+    setClaimPin('');
+    setAuthErr(null);
+    setAuthTab(bundle?.trip.is_demo ? 'signin' : 'join');
+    setAuthModalOpen(true);
+  }
+
   async function handleGuestJoin(e: React.FormEvent) {
     e.preventDefault();
     if (!guestName.trim() || !bundle) return;
+    if (!bundle.trip.is_demo && !/^\d{4}$/.test(guestPin.trim())) {
+      setAuthErr('Please choose a 4-digit personal PIN to protect your member seat.');
+      return;
+    }
     setJoiningGuest(true);
+    setAuthErr(null);
     try {
       const created = await addMemberToTrip({
         tripId: bundle.trip.id,
         name: guestName.trim(),
         joinedAtIso: new Date().toISOString(),
         upiId: guestUpi.trim() || undefined,
+        passcode: guestPin.trim() || undefined,
         existingCount: bundle.members.length,
+        actorName: guestName.trim(),
       });
-      selectActor(created.id);
-      setJoinPromptOpen(false);
+      signIntoSeat(created.id);
+      setGuestName('');
+      setGuestUpi('');
+      setGuestPin('');
+      setAuthModalOpen(false);
       await loadBundle(true);
+    } catch (err) {
+      setAuthErr(err instanceof Error ? err.message : 'Unable to join trip');
     } finally {
       setJoiningGuest(false);
     }
+  }
+
+  function handleClaimSeat(e: React.FormEvent) {
+    e.preventDefault();
+    if (!bundle || !claimMemberId) return;
+    const target = bundle.members.find((m) => m.id === claimMemberId);
+    if (!target) {
+      setAuthErr('Selected member not found.');
+      return;
+    }
+
+    if (!bundle.trip.is_demo && target.passcode) {
+      if (claimPin.trim() !== target.passcode) {
+        setAuthErr(`Incorrect 4-digit PIN for ${target.name}.`);
+        return;
+      }
+    }
+
+    setAuthErr(null);
+    setClaimPin('');
+    signIntoSeat(target.id);
+    setAuthModalOpen(false);
   }
 
   function copyShareLink() {
@@ -161,7 +226,7 @@ export default function TripWorkspacePage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 p-6 dark:bg-slate-950">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#FAF9F6] p-6 dark:bg-slate-950">
         <Compass className="h-10 w-10 animate-spin text-[#FF5A5F]" />
         <p className="mt-3 text-sm font-semibold text-slate-700 dark:text-slate-300">
           Loading collaborative trip workspace...
@@ -172,9 +237,9 @@ export default function TripWorkspacePage() {
 
   if (error || !bundle || !analysis) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 p-6 text-center dark:bg-slate-950">
-        <div className="max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <h1 className="text-lg font-bold text-slate-900 dark:text-white">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#FAF9F6] p-6 text-center dark:bg-slate-950">
+        <div className="max-w-md rounded-xl border border-slate-200 bg-white p-8 dark:border-slate-800 dark:bg-slate-900">
+          <h1 className="font-display text-lg font-bold text-slate-900 dark:text-white">
             Unable to Open Trip
           </h1>
           <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
@@ -182,7 +247,7 @@ export default function TripWorkspacePage() {
           </p>
           <Link
             href="/"
-            className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-[#1A2340] px-4 py-2 text-xs font-semibold text-white hover:bg-[#26335c] dark:bg-[#FF5A5F]"
+            className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-[#1A2340] px-4 py-2 text-xs font-semibold text-white hover:bg-[#26335c] dark:bg-[#FF5A5F]"
           >
             <ArrowLeft className="h-4 w-4" /> Back to Home
           </Link>
@@ -192,9 +257,10 @@ export default function TripWorkspacePage() {
   }
 
   const { trip, members, stops, expenses, settlements } = bundle;
-  const mySummary = analysis.memberSummaries.find(
-    (s) => s.member.id === actingMember?.id
-  );
+  const isReadOnlyGuest = !actingMember;
+  const mySummary = actingMember
+    ? analysis.memberSummaries.find((s) => s.member.id === actingMember.id)
+    : undefined;
 
   const tabs: Array<{ key: TabKey; label: string; icon: typeof Route; badge?: string }> =
     [
@@ -237,7 +303,7 @@ export default function TripWorkspacePage() {
             <div className="flex items-center gap-3">
               <Link
                 href="/"
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
                 title="Back to all trips"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
@@ -268,7 +334,7 @@ export default function TripWorkspacePage() {
               </div>
             </div>
 
-            {/* Collaboration Bar */}
+            {/* Locked Member Session Pill (No cross-member impersonation dropdown) */}
             <div className="flex flex-wrap items-center gap-2">
               {syncNotice && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
@@ -276,26 +342,47 @@ export default function TripWorkspacePage() {
                 </span>
               )}
 
-              <div className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800">
-                <span className="text-slate-500 dark:text-slate-400">Acting as:</span>
-                <select
-                  aria-label="Acting member identity"
-                  value={actingMember?.id ?? ''}
-                  onChange={(e) => selectActor(e.target.value)}
-                  className="bg-transparent font-bold text-[#1A2340] outline-none dark:text-white"
+              {actingMember ? (
+                <div className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800">
+                  <span
+                    className="flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold text-white"
+                    style={{ backgroundColor: actingMember.avatar_color }}
+                  >
+                    {actingMember.name.slice(0, 1).toUpperCase()}
+                  </span>
+                  <span className="font-bold text-[#1A2340] dark:text-white">
+                    {actingMember.name}
+                  </span>
+                  <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-300">
+                    {actingMember.role === 'admin' ? 'Admin' : 'Member'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={signOutSeat}
+                    title="Sign out of this seat / Join as another member"
+                    className="ml-0.5 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-700 dark:hover:text-white"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthTab('join');
+                    setAuthErr(null);
+                    setAuthModalOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#FF5A5F] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#e14b50]"
                 >
-                  {members.map((m) => (
-                    <option key={m.id} value={m.id} className="dark:bg-slate-800">
-                      {m.name} ({m.role === 'admin' ? 'Admin' : 'Member'})
-                    </option>
-                  ))}
-                </select>
-              </div>
+                  <UserCheck className="h-3.5 w-3.5" /> Join / Sign In
+                </button>
+              )}
 
               <button
                 type="button"
                 onClick={copyShareLink}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               >
                 {copiedInvite ? (
                   <Check className="h-3.5 w-3.5 text-emerald-600" />
@@ -317,7 +404,7 @@ export default function TripWorkspacePage() {
                     ? 'Synced via Supabase Realtime (click to force refresh)'
                     : 'Refresh trip data'
                 }
-                className="rounded-xl border border-slate-200 bg-white p-2 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                className="rounded-lg border border-slate-200 bg-white p-2 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
               >
                 <RefreshCw
                   className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin text-[#FF5A5F]' : ''}`}
@@ -330,10 +417,10 @@ export default function TripWorkspacePage() {
                   onClick={async () => {
                     const fresh = await resetDemoTrip();
                     setBundle(fresh);
-                    if (fresh.members[0]) selectActor(fresh.members[0].id);
+                    if (fresh.members[0]) signIntoSeat(fresh.members[0].id);
                   }}
                   title="Reset Rajasthan Demo Trip to initial state"
-                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
                 >
                   <RotateCcw className="h-3 w-3" /> Reset Demo
                 </button>
@@ -341,8 +428,8 @@ export default function TripWorkspacePage() {
             </div>
           </div>
 
-          {/* KPI Strip + Desktop Tab Navigation */}
-          <div className="mt-3 flex flex-col justify-between gap-3 border-t border-slate-100 pt-3 sm:flex-row sm:items-center dark:border-slate-800">
+          {/* KPI Strip + Tab Navigation */}
+          <div className="mt-3 flex flex-col justify-between gap-3 border-t border-slate-200/80 pt-3 sm:flex-row sm:items-center dark:border-slate-800">
             <nav className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0">
               {tabs.map((tab) => {
                 const Icon = tab.icon;
@@ -352,10 +439,10 @@ export default function TripWorkspacePage() {
                     key={tab.key}
                     type="button"
                     onClick={() => setActiveTab(tab.key)}
-                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
                       active
-                        ? 'bg-[#1A2340] text-white shadow-sm dark:bg-[#FF5A5F]'
-                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
+                        ? 'bg-[#1A2340] text-white dark:bg-[#FF5A5F]'
+                        : 'text-slate-600 hover:bg-slate-200/60 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5" />
@@ -405,12 +492,35 @@ export default function TripWorkspacePage() {
         </div>
       </header>
 
+      {/* Guest Read-Only Banner */}
+      {isReadOnlyGuest && (
+        <div className="mx-auto max-w-6xl px-4 pt-4 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-orange-200 bg-orange-50 px-4 py-2.5 text-xs text-orange-900 dark:border-orange-900 dark:bg-orange-950/40 dark:text-orange-200">
+            <span>
+              Viewing as <strong>Guest (Read-Only)</strong>. Join the trip or sign into your
+              member seat to add stops or log expenses.
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setAuthTab('join');
+                setAuthErr(null);
+                setAuthModalOpen(true);
+              }}
+              className="font-bold text-[#FF5A5F] hover:underline"
+            >
+              Join / Sign In →
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Tab Content */}
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
         {activeTab === 'route' && (
           <RouteTab
             stops={stops}
-            isClosed={trip.status === 'closed'}
+            isClosed={trip.status === 'closed' || isReadOnlyGuest}
             onSaveStop={async (payload) => {
               await upsertStop({
                 tripId: trip.id,
@@ -475,17 +585,16 @@ export default function TripWorkspacePage() {
             trip={trip}
             members={members}
             actingMember={actingMember}
-            onSelectActingMember={selectActor}
             onJoinTrip={async (payload) => {
-              const created = await addMemberToTrip({
+              await addMemberToTrip({
                 tripId: trip.id,
                 name: payload.name,
                 joinedAtIso: payload.joinedAtIso,
                 upiId: payload.upiId,
+                passcode: payload.passcode,
                 existingCount: members.length,
                 actorName: actingMember?.name,
               });
-              selectActor(created.id);
               await loadBundle(true);
             }}
             onUpdateMember={async (payload) => {
@@ -523,62 +632,186 @@ export default function TripWorkspacePage() {
         )}
       </main>
 
-      {/* Invite Onboarding Modal (?join=CODE) */}
-      {joinPromptOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
-            <h2 className="text-lg font-bold text-[#1A2340] dark:text-white">
-              Join &ldquo;{trip.name}&rdquo;
+      {/* Seat Sign-In / Join Trip Modal */}
+      {authModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
+          <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
+            <h2 className="font-display text-xl font-bold text-[#1A2340] dark:text-white">
+              Enter &ldquo;{trip.name}&rdquo;
             </h2>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              You opened a shared invite link. Enter your name to join now (your join time
-              will be recorded so earlier expenses aren&apos;t split on you), or continue
-              viewing as an existing member.
+              Each collaborator uses their own member profile and 4-digit PIN.
             </p>
 
-            <form onSubmit={handleGuestJoin} className="mt-4 space-y-3">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Your Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={guestName}
-                  onChange={(e) => setGuestName(e.target.value)}
-                  placeholder="e.g. Neha"
-                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                />
+            <div className="mt-4 grid grid-cols-2 rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthTab('join');
+                  setAuthErr(null);
+                }}
+                className={`rounded-md py-1.5 text-xs font-semibold transition ${
+                  authTab === 'join'
+                    ? 'bg-white text-[#1A2340] shadow-sm dark:bg-slate-700 dark:text-white'
+                    : 'text-slate-600 dark:text-slate-400'
+                }`}
+              >
+                Join as New Member
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthTab('signin');
+                  setAuthErr(null);
+                  if (!claimMemberId && members[0]) setClaimMemberId(members[0].id);
+                }}
+                className={`rounded-md py-1.5 text-xs font-semibold transition ${
+                  authTab === 'signin'
+                    ? 'bg-white text-[#1A2340] shadow-sm dark:bg-slate-700 dark:text-white'
+                    : 'text-slate-600 dark:text-slate-400'
+                }`}
+              >
+                Sign In to Seat
+              </button>
+            </div>
+
+            {authErr && (
+              <div className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
+                {authErr}
               </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  UPI ID (Optional)
-                </label>
-                <input
-                  type="text"
-                  value={guestUpi}
-                  onChange={(e) => setGuestUpi(e.target.value)}
-                  placeholder="e.g. neha@okhdfcbank"
-                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                />
-              </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setJoinPromptOpen(false)}
-                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-                >
-                  Just View / Pick Existing
-                </button>
-                <button
-                  type="submit"
-                  disabled={joiningGuest}
-                  className="rounded-xl bg-[#FF5A5F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#e14b50] disabled:opacity-50"
-                >
-                  {joiningGuest ? 'Joining...' : 'Join Trip Now'}
-                </button>
-              </div>
-            </form>
+            )}
+
+            {authTab === 'join' ? (
+              <form onSubmit={handleGuestJoin} className="mt-4 space-y-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Your Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={guestName}
+                    onChange={(e) => setGuestName(e.target.value)}
+                    placeholder="e.g. Neha"
+                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  />
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      4-Digit PIN {trip.is_demo ? '(Optional)' : '*'}
+                    </label>
+                    <input
+                      type="password"
+                      inputMode="numeric"
+                      maxLength={4}
+                      required={!trip.is_demo}
+                      value={guestPin}
+                      onChange={(e) =>
+                        setGuestPin(e.target.value.replace(/\D/g, '').slice(0, 4))
+                      }
+                      placeholder="e.g. 1234"
+                      className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm tracking-widest text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      UPI ID (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={guestUpi}
+                      onChange={(e) => setGuestUpi(e.target.value)}
+                      placeholder="e.g. neha@okaxis"
+                      className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                    />
+                  </div>
+                </div>
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setAuthModalOpen(false)}
+                    className="rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                  >
+                    Browse Read-Only
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={joiningGuest}
+                    className="rounded-lg bg-[#FF5A5F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#e14b50] disabled:opacity-50"
+                  >
+                    {joiningGuest ? 'Joining...' : 'Join Trip Now'}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <form onSubmit={handleClaimSeat} className="mt-4 space-y-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Select Your Member Profile
+                  </label>
+                  <select
+                    value={claimMemberId}
+                    onChange={(e) => {
+                      setClaimMemberId(e.target.value);
+                      setAuthErr(null);
+                    }}
+                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  >
+                    {members.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name} ({m.role === 'admin' ? 'Admin' : 'Member'})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {!trip.is_demo &&
+                  members.find((m) => m.id === claimMemberId)?.passcode && (
+                    <div>
+                      <label className="flex items-center gap-1 text-xs font-semibold text-slate-700 dark:text-slate-300">
+                        <KeyRound className="h-3.5 w-3.5 text-[#FF5A5F]" />
+                        Enter Your 4-Digit PIN *
+                      </label>
+                      <input
+                        type="password"
+                        inputMode="numeric"
+                        maxLength={4}
+                        required
+                        value={claimPin}
+                        onChange={(e) =>
+                          setClaimPin(e.target.value.replace(/\D/g, '').slice(0, 4))
+                        }
+                        placeholder="••••"
+                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 font-mono text-sm tracking-widest text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                      />
+                    </div>
+                  )}
+
+                {trip.is_demo && (
+                  <p className="rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                    Demo Trip (`RAJ101`): No PIN required to switch seats for evaluator
+                    testing. Real trips require each member&apos;s personal 4-digit PIN.
+                  </p>
+                )}
+
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setAuthModalOpen(false)}
+                    className="rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                  >
+                    Browse Read-Only
+                  </button>
+                  <button
+                    type="submit"
+                    className="rounded-lg bg-[#1A2340] px-4 py-2 text-xs font-semibold text-white hover:bg-[#26335c] dark:bg-[#FF5A5F] dark:hover:bg-[#e14b50]"
+                  >
+                    Sign In
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       )}

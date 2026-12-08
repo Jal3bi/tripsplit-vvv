@@ -6,6 +6,7 @@ import {
   Copy,
   Crown,
   Link2,
+  ShieldCheck,
   UserCheck,
   UserMinus,
   UserPlus,
@@ -16,11 +17,11 @@ interface GroupTabProps {
   trip: Trip;
   members: Member[];
   actingMember: Member | null;
-  onSelectActingMember: (memberId: string) => void;
   onJoinTrip: (payload: {
     name: string;
     joinedAtIso: string;
     upiId?: string;
+    passcode?: string;
   }) => Promise<void>;
   onUpdateMember: (payload: {
     memberId: string;
@@ -44,7 +45,6 @@ export function GroupTab({
   trip,
   members,
   actingMember,
-  onSelectActingMember,
   onJoinTrip,
   onUpdateMember,
 }: GroupTabProps) {
@@ -56,6 +56,7 @@ export function GroupTab({
 
   const [newName, setNewName] = useState('');
   const [newUpi, setNewUpi] = useState('');
+  const [newPin, setNewPin] = useState('');
   const [joinLocal, setJoinLocal] = useState(toDatetimeLocal(new Date().toISOString()));
   const [adding, setAdding] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -80,10 +81,14 @@ export function GroupTab({
     setTimeout(() => setCopiedCode(false), 2000);
   }
 
-  async function handleJoinSubmit(e: React.FormEvent) {
+  async function handleAddMemberSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!newName.trim()) {
       setErr('Enter member name.');
+      return;
+    }
+    if (newPin && !/^\d{4}$/.test(newPin)) {
+      setErr('PIN must be 4 digits if provided.');
       return;
     }
     setAdding(true);
@@ -96,9 +101,11 @@ export function GroupTab({
         name: newName.trim(),
         joinedAtIso,
         upiId: newUpi.trim() || undefined,
+        passcode: newPin || undefined,
       });
       setNewName('');
       setNewUpi('');
+      setNewPin('');
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Failed to add member');
     } finally {
@@ -119,24 +126,24 @@ export function GroupTab({
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-      {/* Left: Member Roster & Role / Lifecycle Controls */}
+      {/* Left: Member Roster & Admin Lifecycle Controls */}
       <div className="space-y-4 lg:col-span-7">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-bold text-slate-900 dark:text-white">
                 Trip Members ({members.length})
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Join &amp; exit timestamps govern default expense splitting. Click &ldquo;Act as&rdquo;
-                to test permissions from any member&apos;s perspective.
+                Join &amp; exit timestamps govern default expense splitting. Only the Trip
+                Admin can manage roles or mark members as left.
               </p>
             </div>
           </div>
 
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {members.map((m) => {
-              const isActing = actingMember?.id === m.id;
+              const isYou = actingMember?.id === m.id;
               return (
                 <div
                   key={m.id}
@@ -144,7 +151,7 @@ export function GroupTab({
                 >
                   <div className="flex items-start gap-3">
                     <div
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white shadow-sm"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white"
                       style={{ backgroundColor: m.avatar_color }}
                     >
                       {m.name.slice(0, 1).toUpperCase()}
@@ -172,7 +179,7 @@ export function GroupTab({
                             Active
                           </span>
                         )}
-                        {isActing && (
+                        {isYou && (
                           <span className="rounded-full bg-[#1A2340] px-2 py-0.5 text-[10px] font-semibold text-white dark:bg-[#FF5A5F]">
                             You
                           </span>
@@ -213,64 +220,52 @@ export function GroupTab({
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {!isActing && (
-                      <button
-                        type="button"
-                        onClick={() => onSelectActingMember(m.id)}
-                        className="rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-                      >
-                        Act as {m.name}
-                      </button>
-                    )}
+                  {isAdmin && !isClosed && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {m.id !== actingMember?.id && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onUpdateMember({
+                              memberId: m.id,
+                              status: m.status,
+                              role: m.role === 'admin' ? 'member' : 'admin',
+                            })
+                          }
+                          className="rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                        >
+                          {m.role === 'admin' ? 'Make Member' : 'Make Admin'}
+                        </button>
+                      )}
 
-                    {isAdmin && !isClosed && (
-                      <>
-                        {m.id !== actingMember?.id && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onUpdateMember({
-                                memberId: m.id,
-                                status: m.status,
-                                role: m.role === 'admin' ? 'member' : 'admin',
-                              })
-                            }
-                            className="rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-                          >
-                            {m.role === 'admin' ? 'Make Member' : 'Make Admin'}
-                          </button>
-                        )}
-
-                        {m.status === 'active' ? (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setLeavingMember(m);
-                              setLeaveLocal(toDatetimeLocal(new Date().toISOString()));
-                            }}
-                            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-300"
-                          >
-                            <UserMinus className="h-3 w-3" /> Mark Left
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onUpdateMember({
-                                memberId: m.id,
-                                status: 'active',
-                                leftAtIso: null,
-                              })
-                            }
-                            className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-300"
-                          >
-                            <UserCheck className="h-3 w-3" /> Reactivate
-                          </button>
-                        )}
-                      </>
-                    )}
-                  </div>
+                      {m.status === 'active' ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setLeavingMember(m);
+                            setLeaveLocal(toDatetimeLocal(new Date().toISOString()));
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-300"
+                        >
+                          <UserMinus className="h-3 w-3" /> Mark Left
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onUpdateMember({
+                              memberId: m.id,
+                              status: 'active',
+                              leftAtIso: null,
+                            })
+                          }
+                          className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-300"
+                        >
+                          <UserCheck className="h-3 w-3" /> Reactivate
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -278,7 +273,7 @@ export function GroupTab({
         </div>
       </div>
 
-      {/* Right: Share Invite & Join Trip Mid-Way */}
+      {/* Right: Share Invite & Admin Add Member */}
       <div className="space-y-4 lg:col-span-5">
         <div className="rounded-xl border border-[#1A2340] bg-[#1A2340] p-5 text-white">
           <div className="flex items-center gap-2">
@@ -286,7 +281,8 @@ export function GroupTab({
             <h3 className="text-sm font-bold">Invite Collaborators</h3>
           </div>
           <p className="mt-1 text-xs text-slate-300">
-            Anyone with this link or join code can open the shared trip and join mid-way.
+            Share this link or join code so friends join with their own browser session and
+            4-digit PIN.
           </p>
 
           <div className="mt-3 space-y-2">
@@ -316,7 +312,7 @@ export function GroupTab({
             <button
               type="button"
               onClick={copyInviteLink}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#FF5A5F] px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#e14b50]"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#FF5A5F] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#e14b50]"
             >
               {copiedLink ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
               {copiedLink ? 'Invite Link Copied!' : 'Copy Shareable Invite Link'}
@@ -324,20 +320,19 @@ export function GroupTab({
           </div>
         </div>
 
-        {!isClosed && (
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        {!isClosed && isAdmin ? (
+          <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-center gap-2 text-slate-900 dark:text-white">
               <UserPlus className="h-4 w-4 text-[#FF5A5F]" />
-              <h3 className="text-sm font-bold">Add / Join Member Mid-Trip</h3>
+              <h3 className="text-sm font-bold">Admin: Add Member Manually</h3>
             </div>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Records the exact join date/time so earlier expenses aren&apos;t charged to
-              late joiners by default.
+              Add a late joiner on their behalf with an exact join date/time.
             </p>
 
-            <form onSubmit={handleJoinSubmit} className="mt-3 space-y-3">
+            <form onSubmit={handleAddMemberSubmit} className="mt-3 space-y-3">
               {err && (
-                <div className="rounded-xl bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
+                <div className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
                   {err}
                 </div>
               )}
@@ -352,51 +347,79 @@ export function GroupTab({
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   placeholder="e.g. Priya, Kabir..."
-                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Join Date &amp; Time
+                  </label>
+                  <input
+                    type="datetime-local"
+                    value={joinLocal}
+                    onChange={(e) => setJoinLocal(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    4-Digit PIN (Optional)
+                  </label>
+                  <input
+                    type="password"
+                    inputMode="numeric"
+                    maxLength={4}
+                    value={newPin}
+                    onChange={(e) => setNewPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                    placeholder="e.g. 5678"
+                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs tracking-widest text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  />
+                </div>
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Join Date &amp; Time
-                </label>
-                <input
-                  type="datetime-local"
-                  value={joinLocal}
-                  onChange={(e) => setJoinLocal(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  UPI ID (Optional, for quick settlements)
+                  UPI ID (Optional)
                 </label>
                 <input
                   type="text"
                   value={newUpi}
                   onChange={(e) => setNewUpi(e.target.value)}
                   placeholder="e.g. name@okaxis"
-                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={adding}
-                className="w-full rounded-xl bg-[#1A2340] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#26335c] disabled:opacity-50 dark:bg-[#FF5A5F] dark:hover:bg-[#e14b50]"
+                className="w-full rounded-lg bg-[#1A2340] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#26335c] disabled:opacity-50 dark:bg-[#FF5A5F] dark:hover:bg-[#e14b50]"
               >
-                {adding ? 'Adding Member...' : 'Add / Join Trip'}
+                {adding ? 'Adding Member...' : 'Add Member to Trip'}
               </button>
             </form>
+          </div>
+        ) : (
+          <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-center gap-2 text-slate-900 dark:text-white">
+              <ShieldCheck className="h-4 w-4 text-emerald-600" />
+              <h3 className="text-sm font-bold">Member Access Isolation</h3>
+            </div>
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+              Each person signs into their own seat on their device. New friends should use
+              the invite link above to create their own member profile, and only Trip Admins
+              can add/remove members or override split dates.
+            </p>
           </div>
         )}
       </div>
 
       {/* Mark Member Left Modal */}
       {leavingMember && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
+          <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
               Mark {leavingMember.name} as Left
             </h3>
@@ -414,20 +437,20 @@ export function GroupTab({
                   required
                   value={leaveLocal}
                   onChange={(e) => setLeaveLocal(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
               </div>
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setLeavingMember(null)}
-                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                  className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700"
+                  className="rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700"
                 >
                   Confirm Left
                 </button>

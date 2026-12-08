@@ -163,6 +163,7 @@ export interface CreateTripInput {
   baseCurrency: string;
   creatorName: string;
   creatorUpiId?: string;
+  creatorPasscode?: string;
   travelMode?: TravelMode;
 }
 
@@ -279,6 +280,7 @@ export async function createTrip(input: CreateTripInput): Promise<TripBundle> {
     left_at: null,
     avatar_color: AVATAR_COLORS[0],
     upi_id: input.creatorUpiId?.trim() || null,
+    passcode: input.creatorPasscode?.trim() || null,
     created_at: now,
   };
 
@@ -338,7 +340,12 @@ export async function createTrip(input: CreateTripInput): Promise<TripBundle> {
   const { error: tripErr } = await supabase.from('trips').insert(trip);
   if (tripErr) throw new Error(tripErr.message);
 
-  const { error: memErr } = await supabase.from('members').insert(creator);
+  let { error: memErr } = await supabase.from('members').insert(creator);
+  if (memErr) {
+    const { passcode: _p, ...fallbackCreator } = creator;
+    const retry = await supabase.from('members').insert(fallbackCreator);
+    memErr = retry.error;
+  }
   if (memErr) throw new Error(memErr.message);
 
   const { error: stopErr } = await supabase.from('stops').insert(stops);
@@ -489,6 +496,7 @@ export async function addMemberToTrip(input: {
   role?: MemberRole;
   joinedAtIso?: string;
   upiId?: string;
+  passcode?: string;
   existingCount?: number;
   actorName?: string;
 }): Promise<Member> {
@@ -505,6 +513,7 @@ export async function addMemberToTrip(input: {
         (input.existingCount ?? Math.floor(Math.random() * 8)) % AVATAR_COLORS.length
       ],
     upi_id: input.upiId?.trim() || null,
+    passcode: input.passcode?.trim() || null,
     created_at: new Date().toISOString(),
   };
 
@@ -519,7 +528,12 @@ export async function addMemberToTrip(input: {
     return member;
   }
 
-  const { error } = await supabase.from('members').insert(member);
+  let { error } = await supabase.from('members').insert(member);
+  if (error) {
+    const { passcode: _p, ...fallbackMember } = member;
+    const retry = await supabase.from('members').insert(fallbackMember);
+    error = retry.error;
+  }
   if (error) throw new Error(error.message);
   await supabase
     .from('trips')

@@ -6,6 +6,7 @@ alter table public.expenses add constraint expenses_split_type_check
   check (split_type in ('equal', 'exact', 'percentage', 'shares'));
 
 alter table public.expenses add column if not exists receipt_url text null;
+alter table public.members add column if not exists passcode text null;
 
 create table if not exists public.audit_logs (
   id uuid primary key default gen_random_uuid(),

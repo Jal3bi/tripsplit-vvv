@@ -123,6 +123,7 @@ export function ExpensesTab({
   onDeleteExpense,
 }: ExpensesTabProps) {
   const isClosed = trip.status === 'closed';
+  const isReadOnly = isClosed || !actingMember;
   const isAdmin = actingMember?.role === 'admin';
   const currencySymbol = CURRENCY_META[trip.base_currency]?.symbol ?? trip.base_currency;
 
@@ -476,7 +477,7 @@ export function ExpensesTab({
           </p>
         </div>
 
-        {!isClosed ? (
+        {!isReadOnly ? (
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -495,7 +496,8 @@ export function ExpensesTab({
           </div>
         ) : (
           <span className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-            <Lock className="h-3.5 w-3.5" /> Trip closed (read-only)
+            <Lock className="h-3.5 w-3.5" />{' '}
+            {isClosed ? 'Trip closed (read-only)' : 'Guest view (join to edit)'}
           </span>
         )}
       </div>
@@ -699,7 +701,7 @@ export function ExpensesTab({
                       {formatMoney(exp.amount_cents, trip.base_currency)}
                     </div>
 
-                    {!isClosed && (
+                    {!isReadOnly && (
                       <div className="flex items-center gap-1">
                         <button
                           type="button"
