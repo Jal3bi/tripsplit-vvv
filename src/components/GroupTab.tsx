@@ -280,7 +280,7 @@ export function GroupTab({
 
       {/* Right: Share Invite & Join Trip Mid-Way */}
       <div className="space-y-4 lg:col-span-5">
-        <div className="rounded-2xl border border-[#1A2340]/15 bg-gradient-to-br from-[#1A2340] to-[#28345c] p-5 text-white shadow-sm">
+        <div className="rounded-xl border border-[#1A2340] bg-[#1A2340] p-5 text-white">
           <div className="flex items-center gap-2">
             <Link2 className="h-4 w-4 text-[#FF5A5F]" />
             <h3 className="text-sm font-bold">Invite Collaborators</h3>
@@ -290,7 +290,7 @@ export function GroupTab({
           </p>
 
           <div className="mt-3 space-y-2">
-            <div className="flex items-center justify-between rounded-xl bg-white/10 px-3.5 py-2.5 backdrop-blur-sm">
+            <div className="flex items-center justify-between rounded-lg border border-white/15 bg-white/5 px-3.5 py-2.5">
               <div>
                 <div className="text-[10px] font-bold uppercase tracking-wider text-slate-300">
                   Join Code

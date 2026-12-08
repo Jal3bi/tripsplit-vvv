@@ -229,9 +229,9 @@ export default function TripWorkspacePage() {
     ];
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-20 sm:pb-10 dark:bg-slate-950">
+    <div className="min-h-screen bg-[#FAF9F6] pb-20 sm:pb-10 dark:bg-slate-950">
       {/* Persistent Top Workspace Header */}
-      <header className="no-print sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
+      <header className="no-print sticky top-0 z-30 border-b border-slate-200 bg-[#FAF9F6]/95 dark:border-slate-800 dark:bg-slate-900/95">
         <div className="mx-auto max-w-6xl px-4 py-3 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -245,7 +245,7 @@ export default function TripWorkspacePage() {
               </Link>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-base font-extrabold text-[#1A2340] sm:text-lg dark:text-white">
+                  <h1 className="font-display text-lg font-bold text-[#1A2340] sm:text-xl dark:text-white">
                     {trip.name}
                   </h1>
                   <span

@@ -4,18 +4,10 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   ArrowRight,
-  Calendar,
-  Compass,
+  ArrowUpRight,
   Database,
-  Globe,
   KeyRound,
-  MapPin,
   Plus,
-  Route,
-  ShieldCheck,
-  Sparkles,
-  Users,
-  Wallet,
 } from 'lucide-react';
 import { ThemeToggle } from '@/components/ThemeProvider';
 import { TripSplitLogo } from '@/components/TripSplitLogo';
@@ -35,12 +27,10 @@ export default function HomePage() {
   const [loadingTrips, setLoadingTrips] = useState(true);
   const [cloudMode, setCloudMode] = useState(false);
 
-  // Join Trip state
   const [joinCode, setJoinCode] = useState('');
   const [joining, setJoining] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
 
-  // Create Trip modal/drawer state
   const [createOpen, setCreateOpen] = useState(false);
   const [name, setName] = useState('');
   const [origin, setOrigin] = useState('');
@@ -88,7 +78,7 @@ export default function HomePage() {
       const trip = await findTripByJoinCode(joinCode);
       if (!trip) {
         setJoinError(
-          `No trip found with code "${joinCode.toUpperCase()}". Try RAJ101 for the demo trip.`
+          `No trip found for "${joinCode.toUpperCase()}". Try RAJ101.`
         );
         return;
       }
@@ -139,242 +129,290 @@ export default function HomePage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
-      {/* Top Navbar */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-900/90">
+    <div className="min-h-screen bg-[#FAF9F6] dark:bg-slate-950">
+      {/* Crisp Editorial Header */}
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-[#FAF9F6]/95 dark:border-slate-800 dark:bg-slate-950/95">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
-          <div className="flex items-center gap-3">
-            <TripSplitLogo size="md" />
-            <span className="hidden rounded-full bg-rose-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#FF5A5F] sm:inline-block dark:bg-rose-950/60 dark:text-rose-300">
-              Collaborative Trip Planner
-            </span>
-          </div>
+          <TripSplitLogo size="md" />
 
-          <div className="flex items-center gap-2.5">
-            <span
-              className={`hidden items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold sm:inline-flex ${
-                cloudMode
-                  ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-800'
-                  : 'bg-amber-50 text-amber-800 ring-1 ring-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:ring-amber-800'
-              }`}
-            >
-              <Database className="h-3.5 w-3.5" />
-              {cloudMode ? 'Supabase Realtime Connected' : 'Local Multi-Tab Mode'}
+          <div className="flex items-center gap-3">
+            <span className="hidden items-center gap-1.5 text-xs font-medium text-slate-500 sm:inline-flex dark:text-slate-400">
+              <Database className="h-3.5 w-3.5 text-[#1A2340] dark:text-[#FF5A5F]" />
+              {cloudMode ? 'Supabase Live Sync' : 'Local Mode'}
             </span>
             <ThemeToggle />
             <button
               type="button"
               onClick={() => setCreateOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#FF5A5F] px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#e14b50]"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1A2340] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#26335c] dark:bg-[#FF5A5F] dark:hover:bg-[#e14b50]"
             >
-              <Plus className="h-4 w-4" /> New Trip
+              <Plus className="h-3.5 w-3.5" /> New Trip
             </button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-10 px-4 py-8 sm:px-6 sm:py-12">
-        {/* Hero & Quick Actions */}
-        <section className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
-          <div className="space-y-5 lg:col-span-7">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-xs font-semibold text-[#FF5A5F] dark:border-rose-900/70 dark:bg-rose-950/50 dark:text-rose-300">
-              <Sparkles className="h-3.5 w-3.5" /> Multi-Stop Routes · Late-Joiner Fair Splits ·
-              Debt Simplification
-            </div>
-
-            <h1 className="text-3xl font-extrabold tracking-tight text-[#1A2340] sm:text-5xl sm:leading-[1.1] dark:text-white">
-              Plan trips together.{' '}
-              <span className="bg-gradient-to-r from-[#FF5A5F] to-[#FF821C] bg-clip-text text-transparent">
-                Settle in seconds.
-              </span>
-            </h1>
-
-            <p className="max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">
-              Built for real group journeys with intermediate stops, mixed travel modes,
-              friends joining mid-trip or leaving early, and deterministic cent-exact
-              debt simplification.
+      <main className="mx-auto max-w-6xl px-4 pb-16 pt-10 sm:px-6 sm:pt-16">
+        {/* Asymmetric Hero Section */}
+        <section className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-12">
+          {/* Left Editorial Column */}
+          <div className="space-y-6 lg:col-span-7">
+            <p className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-[#FF5A5F]">
+              Group Travel · Expense Ledger
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <h1 className="font-display text-4xl font-bold tracking-tight text-[#1A2340] sm:text-6xl sm:leading-[1.06] dark:text-white">
+              Plan multi-stop trips.{' '}
+              <span className="italic text-[#FF5A5F]">Settle cleanly.</span>
+            </h1>
+
+            <p className="max-w-lg text-base leading-relaxed text-slate-600 dark:text-slate-300">
+              Stop reconciling screenshots in chat threads. Plot routes with mixed travel
+              modes, respect when friends join late or leave early, and close the trip with
+              minimum peer-to-peer payouts.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-4 pt-2">
               <button
                 type="button"
                 onClick={handleOpenDemo}
                 disabled={openingDemo}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#1A2340] px-5 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-[#26335c] disabled:opacity-60 dark:bg-[#FF5A5F] dark:hover:bg-[#e14b50]"
+                className="inline-flex items-center gap-2.5 rounded-lg bg-[#FF5A5F] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#e14b50] disabled:opacity-60"
               >
-                <Compass className="h-4 w-4 text-[#FF821C] dark:text-white" />
-                {openingDemo ? 'Opening Demo...' : 'Open Rajasthan Demo Trip (RAJ101)'}
+                {openingDemo ? 'Opening Demo...' : 'Open Rajasthan Demo (RAJ101)'}
                 <ArrowRight className="h-4 w-4" />
               </button>
 
               <button
                 type="button"
                 onClick={() => setCreateOpen(true)}
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-800 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
+                className="inline-flex items-center gap-1.5 border-b-2 border-[#1A2340] pb-1 text-sm font-bold text-[#1A2340] transition hover:border-[#FF5A5F] hover:text-[#FF5A5F] dark:border-slate-300 dark:text-white dark:hover:border-[#FF5A5F] dark:hover:text-[#FF5A5F]"
               >
-                <Plus className="h-4 w-4 text-[#FF5A5F]" /> Create Custom Trip
+                Start a blank trip
+                <ArrowUpRight className="h-4 w-4" />
               </button>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 pt-3 sm:grid-cols-4">
-              {[
-                { icon: Route, label: 'Multi-stop Map & Modes' },
-                { icon: Users, label: 'Join / Leave Mid-Trip' },
-                { icon: Wallet, label: 'Cent-Exact Splitting' },
-                { icon: ShieldCheck, label: 'Minimal Payouts' },
-              ].map((feat) => (
-                <div
-                  key={feat.label}
-                  className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
-                >
-                  <feat.icon className="h-4 w-4 shrink-0 text-[#FF5A5F]" />
-                  <span>{feat.label}</span>
-                </div>
-              ))}
             </div>
           </div>
 
-          {/* Right Card: Join by Code + Demo Preview */}
-          <div className="space-y-4 lg:col-span-5">
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <div className="flex items-center gap-2">
-                <KeyRound className="h-4 w-4 text-[#FF5A5F]" />
-                <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                  Join an Ongoing Trip
-                </h2>
+          {/* Right Column: Live Ledger Sample + Join Code Sheet */}
+          <div className="lg:col-span-5">
+            <div className="border border-slate-300 bg-white dark:border-slate-800 dark:bg-slate-900">
+              {/* Ledger Header */}
+              <div className="flex items-baseline justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800">
+                <div>
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                    Sample Ledger · RAJ101
+                  </span>
+                  <h2 className="mt-0.5 text-sm font-bold text-[#1A2340] dark:text-white">
+                    Delhi → Jaipur → Ajmer → Pushkar → Udaipur
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleOpenDemo}
+                  className="font-mono text-xs font-bold text-[#FF5A5F] hover:underline"
+                >
+                  Inspect →
+                </button>
               </div>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                Have a 6-character join code? Enter it below to join mid-trip — your join
-                timestamp is recorded so past expenses aren&apos;t charged to you.
-              </p>
 
-              <form onSubmit={handleJoinByCode} className="mt-4 space-y-3">
-                {joinError && (
-                  <div className="rounded-xl bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
-                    {joinError}
+              {/* Big Number + Split Summary */}
+              <div className="grid grid-cols-3 divide-x divide-slate-200 border-b border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+                <div className="px-5 py-4">
+                  <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                    Total Spend
                   </div>
+                  <div className="mt-1 font-mono text-xl font-bold text-[#1A2340] tabular-nums dark:text-white">
+                    ₹12,600
+                  </div>
+                </div>
+                <div className="px-4 py-4">
+                  <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                    Late Joiner
+                  </div>
+                  <div className="mt-1 font-mono text-sm font-bold text-slate-800 dark:text-slate-200">
+                    Neha (Day 4)
+                  </div>
+                </div>
+                <div className="px-4 py-4">
+                  <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                    Payouts
+                  </div>
+                  <div className="mt-1 font-mono text-sm font-bold text-emerald-700 dark:text-emerald-400">
+                    3 transfers
+                  </div>
+                </div>
+              </div>
+
+              {/* Sample Member Net Rows */}
+              <div className="divide-y divide-slate-100 px-5 py-2 text-xs dark:divide-slate-800">
+                {[
+                  { name: 'Aman (Admin)', note: 'Paid hotel ₹9,000', net: '+₹4,900', pos: true },
+                  { name: 'Karan', note: 'Paid scooter ₹1,200', net: '-₹2,900', pos: false },
+                  { name: 'Riya', note: 'Paid dinner ₹2,400', net: '-₹1,700', pos: false },
+                  { name: 'Neha', note: 'Day 4 only', net: '-₹300', pos: false },
+                ].map((row) => (
+                  <div
+                    key={row.name}
+                    className="flex items-center justify-between py-2.5"
+                  >
+                    <div>
+                      <span className="font-semibold text-slate-900 dark:text-slate-100">
+                        {row.name}
+                      </span>
+                      <span className="ml-2 text-slate-400">{row.note}</span>
+                    </div>
+                    <span
+                      className={`font-mono font-bold tabular-nums ${
+                        row.pos
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-rose-600 dark:text-rose-400'
+                      }`}
+                    >
+                      {row.net}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              {/* Embedded Join by Code Bar */}
+              <form
+                onSubmit={handleJoinByCode}
+                className="border-t border-slate-200 bg-slate-50/70 px-5 py-4 dark:border-slate-800 dark:bg-slate-900/80"
+              >
+                <label className="flex items-center gap-1.5 text-xs font-bold text-[#1A2340] dark:text-slate-200">
+                  <KeyRound className="h-3.5 w-3.5 text-[#FF5A5F]" />
+                  Join an existing trip by code
+                </label>
+                {joinError && (
+                  <p className="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-400">
+                    {joinError}
+                  </p>
                 )}
-                <div className="flex gap-2">
+                <div className="mt-2 flex gap-2">
                   <input
                     type="text"
                     value={joinCode}
                     onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-                    placeholder="Enter code (e.g. RAJ101)"
+                    placeholder="RAJ101"
                     maxLength={8}
-                    className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-sm font-bold uppercase tracking-widest text-slate-900 outline-none focus:border-[#FF5A5F] focus:ring-2 focus:ring-rose-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:ring-rose-900/40"
+                    className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm font-bold uppercase tracking-widest text-slate-900 outline-none focus:border-[#1A2340] dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:border-[#FF5A5F]"
                   />
                   <button
                     type="submit"
                     disabled={joining || !joinCode.trim()}
-                    className="rounded-xl bg-[#1A2340] px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#26335c] disabled:opacity-50 dark:bg-[#FF5A5F] dark:hover:bg-[#e14b50]"
+                    className="rounded-lg bg-[#1A2340] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#26335c] disabled:opacity-50 dark:bg-[#FF5A5F] dark:hover:bg-[#e14b50]"
                   >
-                    {joining ? 'Joining...' : 'Join'}
+                    {joining ? 'Checking...' : 'Join Trip'}
                   </button>
                 </div>
               </form>
             </div>
-
-            <div className="rounded-2xl border border-[#1A2340]/20 bg-gradient-to-br from-[#1A2340] via-[#1E2B58] to-[#2B2347] p-5 text-white shadow-md">
-              <div className="flex items-center justify-between">
-                <span className="rounded-full bg-[#FF5A5F]/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#FF8C8F]">
-                  Evaluator Walkthrough
-                </span>
-                <span className="font-mono text-xs font-bold text-slate-200">
-                  Code: RAJ101
-                </span>
-              </div>
-              <h3 className="mt-2 text-base font-bold">
-                Rajasthan Trip (Delhi → Jaipur → Ajmer → Pushkar → Udaipur)
-              </h3>
-              <p className="mt-1 text-xs leading-relaxed text-slate-300">
-                Pre-loaded with Aman (Admin), Riya, Karan, and late-joiner Neha (Day 4).
-                Inspect mid-route Ajmer insertion, ₹9,000 fixed hotel booking, Day 2 dinner,
-                and Day 4 scooter rental!
-              </p>
-              <button
-                type="button"
-                onClick={handleOpenDemo}
-                className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-[#FF5A5F] px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#e14b50]"
-              >
-                Launch Pre-filled Trip <ArrowRight className="h-3.5 w-3.5" />
-              </button>
-            </div>
           </div>
         </section>
 
-        {/* Recent Trips List */}
-        <section className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-[#1A2340] dark:text-white">
-              Your Recent &amp; Active Trips
+        {/* Ruled Editorial Feature Strip (No identical rounded shadow cards) */}
+        <section className="mt-16 grid grid-cols-1 divide-y divide-slate-200 border-y border-slate-200 md:grid-cols-3 md:divide-x md:divide-y-0 dark:divide-slate-800 dark:border-slate-800">
+          {[
+            {
+              num: '01',
+              title: 'Mid-route edits & modes',
+              body: 'Insert stops between any two cities at any time and assign train, cab, bus, flight, bike, or walking legs on a shared map.',
+            },
+            {
+              num: '02',
+              title: 'Time-aware fair splits',
+              body: 'Late joiners and early leavers are automatically excluded from out-of-window expenses unless a Trip Admin explicitly overrides.',
+            },
+            {
+              num: '03',
+              title: 'Exact cent simplification',
+              body: 'Supports equal, exact, percentage, and share splits with zero rounding drift—collapsing circular debts into minimum transfers.',
+            },
+          ].map((item) => (
+            <div
+              key={item.num}
+              className="flex items-start gap-4 py-7 md:px-7 md:first:pl-0 md:last:pr-0"
+            >
+              <span className="font-display text-3xl font-bold italic text-[#FF5A5F]">
+                {item.num}
+              </span>
+              <div>
+                <h3 className="text-sm font-bold text-[#1A2340] dark:text-white">
+                  {item.title}
+                </h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                  {item.body}
+                </p>
+              </div>
+            </div>
+          ))}
+        </section>
+
+        {/* Recent Trips Ledger List */}
+        <section className="mt-14 space-y-4">
+          <div className="flex items-baseline justify-between">
+            <h2 className="font-display text-2xl font-bold text-[#1A2340] dark:text-white">
+              Recent Trips
             </h2>
-            <span className="text-xs text-slate-500 dark:text-slate-400">
-              {loadingTrips ? 'Loading...' : `${recentTrips.length} trips available`}
+            <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
+              {loadingTrips ? 'Loading...' : `${recentTrips.length} recorded`}
             </span>
           </div>
 
           {loadingTrips ? (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {[1, 2, 3].map((i) => (
+            <div className="space-y-2">
+              {[1, 2].map((i) => (
                 <div
                   key={i}
-                  className="h-36 animate-pulse rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+                  className="h-14 animate-pulse border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
                 />
               ))}
             </div>
           ) : recentTrips.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center dark:border-slate-700 dark:bg-slate-900">
-              <Globe className="mx-auto mb-2 h-8 w-8 text-slate-400" />
+            <div className="border border-dashed border-slate-300 bg-white p-8 text-left dark:border-slate-700 dark:bg-slate-900">
               <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                No trips found yet
+                No trips saved yet.
               </p>
               <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                Open the Rajasthan Demo Trip or create a brand new trip above.
+                Open the Rajasthan Demo Trip or create a new trip above.
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="divide-y divide-slate-200 border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
               {recentTrips.map((trip) => (
                 <button
                   key={trip.id}
                   type="button"
                   onClick={() => router.push(`/trip/${trip.id}`)}
-                  className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:border-[#FF5A5F]/60 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-[#FF5A5F]/60"
+                  className="group flex w-full flex-col justify-between gap-2 px-5 py-4 text-left transition hover:bg-slate-50 sm:flex-row sm:items-center dark:hover:bg-slate-800/60"
                 >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
-                          trip.status === 'closed'
-                            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
-                            : 'bg-rose-50 text-[#FF5A5F] dark:bg-rose-950/60 dark:text-rose-300'
-                        }`}
-                      >
-                        {trip.status === 'closed' ? 'Settled' : 'Active'}
-                      </span>
-                      <span className="font-mono text-xs font-bold text-slate-400">
-                        #{trip.join_code}
-                      </span>
-                    </div>
-
-                    <h3 className="mt-2.5 text-base font-bold text-[#1A2340] group-hover:text-[#FF5A5F] dark:text-white">
+                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <span className="text-sm font-bold text-[#1A2340] group-hover:text-[#FF5A5F] dark:text-white">
                       {trip.name}
-                    </h3>
-
-                    <div className="mt-1 flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
-                      <MapPin className="h-3.5 w-3.5 text-slate-400" />
+                    </span>
+                    <span className="text-xs text-slate-500 dark:text-slate-400">
                       {trip.origin} → {trip.destination}
-                    </div>
+                    </span>
                   </div>
 
-                  <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                    <span className="inline-flex items-center gap-1">
-                      <Calendar className="h-3.5 w-3.5" />
-                      {trip.start_date} to {trip.end_date}
+                  <div className="flex flex-wrap items-center gap-4 text-xs">
+                    <span className="font-mono text-slate-500 dark:text-slate-400">
+                      {trip.start_date} – {trip.end_date}
                     </span>
-                    <span className="font-mono font-bold text-slate-700 dark:text-slate-300">
-                      {trip.base_currency}
+                    <span className="font-mono font-bold text-slate-600 dark:text-slate-300">
+                      #{trip.join_code}
                     </span>
+                    <span
+                      className={`font-mono text-[11px] font-bold uppercase ${
+                        trip.status === 'closed'
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-[#FF5A5F]'
+                      }`}
+                    >
+                      {trip.status === 'closed' ? 'Settled' : 'Active'}
+                    </span>
+                    <ArrowRight className="h-3.5 w-3.5 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-[#FF5A5F]" />
                   </div>
                 </button>
               ))}
@@ -385,9 +423,9 @@ export default function HomePage() {
 
       {/* Create New Trip Modal */}
       {createOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/60 p-4 backdrop-blur-sm">
-          <div className="my-8 w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
-            <h2 className="text-lg font-bold text-[#1A2340] dark:text-white">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4">
+          <div className="my-8 w-full max-w-lg rounded-xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
+            <h2 className="font-display text-xl font-bold text-[#1A2340] dark:text-white">
               Create a New Group Trip
             </h2>
             <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
@@ -396,7 +434,7 @@ export default function HomePage() {
 
             <form onSubmit={handleCreateTrip} className="mt-4 space-y-4">
               {createErr && (
-                <div className="rounded-xl bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
+                <div className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
                   {createErr}
                 </div>
               )}
@@ -411,7 +449,7 @@ export default function HomePage() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Himachal Backpackers, Goa New Year"
-                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
               </div>
 
@@ -426,7 +464,7 @@ export default function HomePage() {
                     value={origin}
                     onChange={(e) => setOrigin(e.target.value)}
                     placeholder="e.g. Delhi"
-                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   />
                 </div>
                 <div>
@@ -439,7 +477,7 @@ export default function HomePage() {
                     value={destination}
                     onChange={(e) => setDestination(e.target.value)}
                     placeholder="e.g. Manali"
-                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   />
                 </div>
               </div>
@@ -454,7 +492,7 @@ export default function HomePage() {
                     required
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   />
                 </div>
                 <div>
@@ -466,7 +504,7 @@ export default function HomePage() {
                     required
                     value={endDate}
                     onChange={(e) => setEndDate(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   />
                 </div>
                 <div>
@@ -476,7 +514,7 @@ export default function HomePage() {
                   <select
                     value={baseCurrency}
                     onChange={(e) => setBaseCurrency(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   >
                     {Object.values(CURRENCY_META).map((c) => (
                       <option key={c.code} value={c.code}>
@@ -498,7 +536,7 @@ export default function HomePage() {
                     value={creatorName}
                     onChange={(e) => setCreatorName(e.target.value)}
                     placeholder="e.g. Aman"
-                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   />
                 </div>
                 <div>
@@ -508,7 +546,7 @@ export default function HomePage() {
                   <select
                     value={travelMode}
                     onChange={(e) => setTravelMode(e.target.value as TravelMode)}
-                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   >
                     {(['car', 'train', 'bus', 'flight', 'bike', 'walking'] as TravelMode[]).map(
                       (m) => (
@@ -530,7 +568,7 @@ export default function HomePage() {
                   value={creatorUpi}
                   onChange={(e) => setCreatorUpi(e.target.value)}
                   placeholder="e.g. aman@okaxis"
-                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
               </div>
 
@@ -538,14 +576,14 @@ export default function HomePage() {
                 <button
                   type="button"
                   onClick={() => setCreateOpen(false)}
-                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                  className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={creating}
-                  className="rounded-xl bg-[#FF5A5F] px-5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#e14b50] disabled:opacity-50"
+                  className="rounded-lg bg-[#FF5A5F] px-5 py-2 text-xs font-semibold text-white hover:bg-[#e14b50] disabled:opacity-50"
                 >
                   {creating ? 'Creating...' : 'Create Trip'}
                 </button>

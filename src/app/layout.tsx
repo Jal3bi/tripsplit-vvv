@@ -32,11 +32,11 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
           rel="stylesheet"
         />
       </head>
-      <body className="min-h-screen bg-slate-50 font-sans text-slate-900 antialiased transition-colors selection:bg-rose-100 selection:text-[#1A2340] dark:bg-slate-950 dark:text-slate-100 dark:selection:bg-rose-900/40 dark:selection:text-white">
+      <body className="min-h-screen bg-[#FAF9F6] font-sans text-slate-900 antialiased transition-colors selection:bg-rose-100 selection:text-[#1A2340] dark:bg-slate-950 dark:text-slate-100 dark:selection:bg-rose-900/40 dark:selection:text-white">
         <ThemeProvider>
           {children}
           <PwaRegistrar />

@@ -246,30 +246,30 @@ export function SettlementTab({
     <div className="space-y-6">
       {/* Status Banner + Admin Close / Export Controls */}
       <div
-        className={`flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-5 shadow-sm ${
+        className={`flex flex-wrap items-center justify-between gap-4 rounded-xl border p-5 ${
           isClosed
-            ? 'border-emerald-200 bg-gradient-to-r from-emerald-50 to-teal-50/70 dark:border-emerald-900/60 dark:from-emerald-950/50 dark:to-teal-950/40'
+            ? 'border-emerald-300 bg-emerald-50/70 dark:border-emerald-900 dark:bg-emerald-950/40'
             : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900'
         }`}
       >
         <div>
           <div className="flex items-center gap-2">
             {isClosed ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-bold text-white">
+              <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
                 <CheckCircle2 className="h-3.5 w-3.5" /> Trip Closed &amp; Settled
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#1A2340] px-2.5 py-0.5 text-[11px] font-bold text-white dark:bg-[#FF5A5F]">
+              <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold uppercase tracking-wider text-[#FF5A5F]">
                 <Sparkles className="h-3.5 w-3.5" /> Live Analysis Preview
               </span>
             )}
             {trip.closed_at && (
               <span className="text-xs text-emerald-800 dark:text-emerald-300">
-                Closed {new Date(trip.closed_at).toLocaleDateString()}
+                · {new Date(trip.closed_at).toLocaleDateString()}
               </span>
             )}
           </div>
-          <h2 className="mt-1.5 text-lg font-extrabold text-slate-900 dark:text-white">
+          <h2 className="mt-1 font-display text-xl font-bold text-[#1A2340] dark:text-white">
             End-of-Trip Analysis &amp; Settlement Plan
           </h2>
           <p className="text-xs text-slate-600 dark:text-slate-400">
@@ -339,9 +339,9 @@ export function SettlementTab({
         </div>
       </div>
 
-      {/* KPI Metrics Row */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      {/* Ruled KPI Metrics Strip */}
+      <div className="grid grid-cols-2 divide-x divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white sm:grid-cols-4 sm:divide-y-0 dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
+        <div className="p-4">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
             Total Trip Cost
           </div>
@@ -353,7 +353,7 @@ export function SettlementTab({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="p-4">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
             Avg Per Member
           </div>
@@ -365,7 +365,7 @@ export function SettlementTab({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="p-4">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
             Fixed Advance Costs
           </div>
@@ -377,7 +377,7 @@ export function SettlementTab({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="p-4">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
             Settlement Transfers
           </div>

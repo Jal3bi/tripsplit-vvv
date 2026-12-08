@@ -9,6 +9,7 @@ const config = {
   theme: {
     extend: {
       fontFamily: {
+        display: ['"Fraunces"', 'Georgia', 'serif'],
         sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
@@ -19,6 +20,7 @@ const config = {
           coral: '#FF5A5F',
           orange: '#FF821C',
           sky: '#1EA7FD',
+          paper: '#FAF9F6',
         },
       },
     },
