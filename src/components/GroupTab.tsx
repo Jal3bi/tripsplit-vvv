@@ -275,7 +275,7 @@ export function GroupTab({
 
       {/* Right: Share Invite & Admin Add Member */}
       <div className="space-y-4 lg:col-span-5">
-        <div className="rounded-xl border border-[#1A2340] bg-[#1A2340] p-5 text-white">
+        <div className="rounded-xl border border-[#1A2340] bg-[#1A2340] p-5 text-white dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center gap-2">
             <Link2 className="h-4 w-4 text-[#FF5A5F]" />
             <h3 className="text-sm font-bold">Invite Collaborators</h3>

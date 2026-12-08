@@ -613,10 +613,10 @@ export function SettlementTab({
                   <span className="h-2.5 w-2.5 rounded-sm bg-[#FF821C]" />
                   Daily Spend
                 </span>
-                <span className="inline-flex items-center gap-1.5 text-[#181C62] dark:text-indigo-400">
+                <span className="inline-flex items-center gap-1.5 text-[#181C62] dark:text-zinc-300">
                   <span className="inline-flex items-center">
-                    <span className="h-0.5 w-3 bg-[#181C62] dark:bg-indigo-400" />
-                    <span className=" -ml-1.5 h-2 w-2 rounded-full bg-[#181C62] dark:bg-indigo-400" />
+                    <span className="h-0.5 w-3 bg-[#181C62] dark:bg-zinc-300" />
+                    <span className=" -ml-1.5 h-2 w-2 rounded-full bg-[#181C62] dark:bg-zinc-300" />
                   </span>
                   Trend
                 </span>
@@ -741,8 +741,8 @@ export function SettlementTab({
                 <span className="h-2.5 w-2.5 rounded-sm bg-[#FF821C]" />
                 Consumed
               </span>
-              <span className="inline-flex items-center gap-1.5 text-[#181C62] dark:text-indigo-400">
-                <span className="h-2.5 w-2.5 rounded-sm bg-[#181C62] dark:bg-indigo-500" />
+              <span className="inline-flex items-center gap-1.5 text-[#181C62] dark:text-zinc-300">
+                <span className="h-2.5 w-2.5 rounded-sm bg-[#181C62] dark:bg-zinc-300" />
                 Paid
               </span>
             </div>

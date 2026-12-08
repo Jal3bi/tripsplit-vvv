@@ -14,6 +14,20 @@ const config = {
         mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       colors: {
+        // Pure neutral charcoal greys for dark mode (zero blue tint)
+        slate: {
+          50: '#f8fafc',
+          100: '#f1f5f9',
+          200: '#e2e8f0',
+          300: '#cbd5e1',
+          400: '#9ca3af',
+          500: '#71717a',
+          600: '#52525b',
+          700: '#363636',
+          800: '#262626',
+          900: '#1a1a1a',
+          950: '#121212',
+        },
         brand: {
           navy: '#1A2340',
           'navy-deep': '#181C62',

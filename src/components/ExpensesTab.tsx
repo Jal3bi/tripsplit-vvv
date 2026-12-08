@@ -466,8 +466,8 @@ export function ExpensesTab({
   return (
     <div className="space-y-4">
       {/* Header + Quick Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div>
+      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800 dark:bg-slate-900">
+        <div className="min-w-0 flex-1">
           <h2 className="text-base font-bold text-slate-900 dark:text-white">
             Shared Expenses
           </h2>
@@ -478,39 +478,39 @@ export function ExpensesTab({
         </div>
 
         {!isReadOnly ? (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => openAddModal(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-orange-300 bg-orange-50 px-3.5 py-2 text-xs font-semibold text-orange-800 transition hover:bg-orange-100 dark:border-orange-900 dark:bg-orange-950/50 dark:text-orange-300"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-orange-300 bg-orange-50 px-3 py-2 text-xs font-semibold text-orange-800 transition hover:bg-orange-100 dark:border-orange-900 dark:bg-orange-950/50 dark:text-orange-300"
             >
-              <BookmarkCheck className="h-3.5 w-3.5" /> + Fixed / Advance Cost
+              <BookmarkCheck className="h-3.5 w-3.5 shrink-0" /> + Fixed / Advance Cost
             </button>
             <button
               type="button"
               onClick={() => openAddModal(false)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#FF5A5F] px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#e14b50]"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#FF5A5F] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#e14b50]"
             >
-              <Plus className="h-4 w-4" /> Add Expense
+              <Plus className="h-4 w-4 shrink-0" /> Add Expense
             </button>
           </div>
         ) : (
-          <span className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
             <Lock className="h-3.5 w-3.5" />{' '}
             {isClosed ? 'Trip closed (read-only)' : 'Guest view (join to edit)'}
           </span>
         )}
       </div>
 
-      {/* Category Filter Bar */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+      {/* Category Filter Bar — wraps cleanly across all screen widths */}
+      <div className="flex flex-wrap items-center gap-1.5">
         <span className="inline-flex items-center gap-1 pr-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
           <Filter className="h-3.5 w-3.5" /> Filter:
         </span>
         <button
           type="button"
           onClick={() => setCategoryFilter('all')}
-          className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition ${
+          className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
             categoryFilter === 'all'
               ? 'bg-[#1A2340] text-white dark:bg-[#FF5A5F]'
               : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-700'
@@ -521,7 +521,7 @@ export function ExpensesTab({
         <button
           type="button"
           onClick={() => setCategoryFilter('fixed')}
-          className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition ${
+          className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
             categoryFilter === 'fixed'
               ? 'bg-[#FF821C] text-white'
               : 'bg-white text-orange-700 ring-1 ring-orange-200 hover:bg-orange-50 dark:bg-slate-900 dark:text-orange-300 dark:ring-orange-900'
@@ -536,7 +536,7 @@ export function ExpensesTab({
               key={cat}
               type="button"
               onClick={() => setCategoryFilter(cat)}
-              className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition ${
+              className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
                 categoryFilter === cat
                   ? 'bg-[#1A2340] text-white dark:bg-[#FF5A5F]'
                   : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-700'

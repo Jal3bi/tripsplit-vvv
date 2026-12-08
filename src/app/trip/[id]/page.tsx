@@ -430,7 +430,7 @@ export default function TripWorkspacePage() {
 
           {/* KPI Strip + Tab Navigation */}
           <div className="mt-3 flex flex-col justify-between gap-3 border-t border-slate-200/80 pt-3 sm:flex-row sm:items-center dark:border-slate-800">
-            <nav className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0">
+            <nav className="flex flex-wrap items-center gap-1">
               {tabs.map((tab) => {
                 const Icon = tab.icon;
                 const active = activeTab === tab.key;
