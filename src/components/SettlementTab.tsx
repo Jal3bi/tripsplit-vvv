@@ -11,10 +11,13 @@ import {
   Copy,
   Download,
   Flame,
+  Gauge,
   Landmark,
   Leaf,
   Lock,
+  MapPin,
   MessageCircle,
+  Pencil,
   Printer,
   RotateCcw,
   Smartphone,
@@ -22,10 +25,13 @@ import {
 } from 'lucide-react';
 import {
   buildActivityLog,
+  computeBudgetBurnRate,
   computeCarbonFootprint,
+  computeCostPerStop,
   computeTripAwards,
   formatMoney,
   fromCents,
+  toCents,
 } from '@/lib/tripsplit-engine';
 import type {
   AuditLogRecord,
@@ -47,6 +53,7 @@ interface SettlementTabProps {
   analysis: TripAnalysis;
   actingMember: Member | null;
   onToggleTripStatus: (nextStatus: 'active' | 'closed') => Promise<void>;
+  onUpdateBudget: (budgetCents: number | null) => Promise<void>;
   onRecordPayment: (payload: {
     fromMemberId: string;
     toMemberId: string;
@@ -99,6 +106,7 @@ export function SettlementTab({
   analysis,
   actingMember,
   onToggleTripStatus,
+  onUpdateBudget,
   onRecordPayment,
 }: SettlementTabProps) {
   const isClosed = trip.status === 'closed';
@@ -108,8 +116,22 @@ export function SettlementTab({
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [recordingKey, setRecordingKey] = useState<string | null>(null);
   const [hoveredDayIdx, setHoveredDayIdx] = useState<number | null>(null);
+  const [editingBudget, setEditingBudget] = useState(false);
+  const [budgetDraft, setBudgetDraft] = useState(
+    trip.budget_cents ? String(fromCents(trip.budget_cents)) : ''
+  );
+  const [savingBudget, setSavingBudget] = useState(false);
 
   const nonZeroCategories = analysis.categoryBreakdown.filter((c) => c.amountCents > 0);
+  const burnRate = useMemo(
+    () => computeBudgetBurnRate(trip, analysis.totalCostCents, expenses),
+    [trip, analysis.totalCostCents, expenses]
+  );
+  const costPerStop = useMemo(
+    () => computeCostPerStop(stops, expenses, analysis.totalCostCents),
+    [stops, expenses, analysis.totalCostCents]
+  );
+  const maxStopCents = Math.max(1, ...costPerStop.map((s) => s.amountCents));
   const awards = useMemo(
     () => computeTripAwards(trip, members, analysis),
     [trip, members, analysis]
@@ -414,6 +436,133 @@ export function SettlementTab({
         </div>
       </div>
 
+      {/* Live Budget Burn-Rate Meter */}
+      {(burnRate || isAdmin) && (
+        <div className="print-break-inside-avoid rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Gauge
+                className={`h-4 w-4 ${
+                  burnRate?.isOverBudget
+                    ? 'text-rose-600'
+                    : burnRate && burnRate.percentUsed >= 75
+                      ? 'text-[#FF821C]'
+                      : 'text-emerald-600'
+                }`}
+              />
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                Live Budget Burn-Rate Meter
+              </h3>
+            </div>
+
+            {isAdmin && !editingBudget && (
+              <button
+                type="button"
+                onClick={() => {
+                  setBudgetDraft(
+                    trip.budget_cents ? String(fromCents(trip.budget_cents)) : ''
+                  );
+                  setEditingBudget(true);
+                }}
+                className="no-print inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+              >
+                <Pencil className="h-3 w-3" />
+                {burnRate ? 'Edit Budget' : 'Set Group Budget'}
+              </button>
+            )}
+          </div>
+
+          {editingBudget && isAdmin && (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setSavingBudget(true);
+                try {
+                  const val = budgetDraft.trim() ? Number(budgetDraft) : 0;
+                  await onUpdateBudget(val > 0 ? toCents(val) : null);
+                  setEditingBudget(false);
+                } finally {
+                  setSavingBudget(false);
+                }
+              }}
+              className="mt-3 flex flex-wrap items-center gap-2"
+            >
+              <input
+                type="number"
+                min="0"
+                step="100"
+                value={budgetDraft}
+                onChange={(e) => setBudgetDraft(e.target.value)}
+                placeholder="e.g. 40000"
+                className="w-44 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+              <button
+                type="submit"
+                disabled={savingBudget}
+                className="rounded-lg bg-[#1A2340] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#26335c] dark:bg-[#FF5A5F]"
+              >
+                {savingBudget ? 'Saving...' : 'Save Budget'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setEditingBudget(false)}
+                className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 dark:border-slate-700 dark:text-slate-300"
+              >
+                Cancel
+              </button>
+            </form>
+          )}
+
+          {burnRate ? (
+            <div className="mt-3 space-y-2.5">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
+                <span className="font-mono font-bold text-slate-900 dark:text-white">
+                  {formatMoney(burnRate.spentCents, trip.base_currency)}{' '}
+                  <span className="font-sans font-normal text-slate-500 dark:text-slate-400">
+                    of {formatMoney(burnRate.budgetCents, trip.base_currency)} budget
+                  </span>
+                </span>
+                <span
+                  className={`font-mono font-bold ${
+                    burnRate.isOverBudget
+                      ? 'text-rose-600 dark:text-rose-400'
+                      : burnRate.percentUsed >= 75
+                        ? 'text-[#FF821C]'
+                        : 'text-emerald-600 dark:text-emerald-400'
+                  }`}
+                >
+                  {burnRate.percentUsed}% used
+                </span>
+              </div>
+
+              <div className="h-3 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                <div
+                  className={`h-full rounded-full transition-all ${
+                    burnRate.isOverBudget
+                      ? 'bg-rose-600'
+                      : burnRate.percentUsed >= 75
+                        ? 'bg-[#FF821C]'
+                        : 'bg-emerald-600'
+                  }`}
+                  style={{ width: `${Math.min(100, Math.max(2, burnRate.percentUsed))}%` }}
+                />
+              </div>
+
+              <p className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                {burnRate.statusLine}
+              </p>
+            </div>
+          ) : (
+            !editingBudget && (
+              <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                No group budget target set yet. Set one to track daily burn-rate and
+                projected depletion day.
+              </p>
+            )
+          )}
+        </div>
+      )}
+
       {/* Top Charts Row: Category-wise Breakdown + Day-wise Spending Trend */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Category-wise Breakdown (Donut Ring + Clean Legend Table) */}
@@ -647,6 +796,56 @@ export function SettlementTab({
           )}
         </div>
       </div>
+
+      {/* Cost-Per-Stop Bar Chart */}
+      {costPerStop.length > 0 && (
+        <div className="print-break-inside-avoid rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                Cost per Stop
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Which cities &amp; stops drove your trip spending
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            {costPerStop.map((item) => {
+              const barPct = Math.max(
+                4,
+                Math.round((item.amountCents / maxStopCents) * 100)
+              );
+              return (
+                <div key={item.stopId} className="space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800 dark:text-slate-200">
+                      <MapPin className="h-3.5 w-3.5 text-[#FF5A5F]" />
+                      {item.stopName}
+                      <span className="text-[11px] font-normal text-slate-400">
+                        ({item.expenseCount} expense{item.expenseCount === 1 ? '' : 's'})
+                      </span>
+                    </span>
+                    <span className="font-mono font-bold text-slate-900 tabular-nums dark:text-white">
+                      {formatMoney(item.amountCents, trip.base_currency)}{' '}
+                      <span className="text-[11px] font-normal text-slate-400">
+                        ({Math.round(item.percentage)}%)
+                      </span>
+                    </span>
+                  </div>
+                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                    <div
+                      className="h-full rounded-full bg-[#FF5A5F]"
+                      style={{ width: `${barPct}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Paid vs Consumed by Member (Grouped Vertical Bar Chart + Clean Audit Table) */}
       <div className="print-break-inside-avoid rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">

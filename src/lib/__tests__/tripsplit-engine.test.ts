@@ -3,7 +3,9 @@ import {
   analyzeTrip,
   buildActivityLog,
   checkMemberEligibility,
+  computeBudgetBurnRate,
   computeCarbonFootprint,
+  computeCostPerStop,
   computeEqualSplitCents,
   computeFractionalOrderIndex,
   computePercentageSplitCents,
@@ -245,5 +247,26 @@ describe('TripSplit Deterministic Engine', () => {
     const carbon = computeCarbonFootprint(bundle.stops, bundle.members.length);
     expect(carbon.totalDistanceKm).toBeGreaterThan(500);
     expect(carbon.savedVsFlightKg).toBeGreaterThan(0);
+
+    const burn = computeBudgetBurnRate(
+      bundle.trip,
+      analysis.totalCostCents,
+      bundle.expenses
+    );
+    expect(burn).not.toBeNull();
+    expect(burn?.budgetCents).toBe(1500000);
+    expect(burn?.dailyBurnCents).toBe(315000); // ₹12,600 / 4 elapsed days
+    expect(burn?.projectedDepletionDay).toBe(5);
+    expect(burn?.statusLine).toContain('Day 5');
+
+    const perStop = computeCostPerStop(
+      bundle.stops,
+      bundle.expenses,
+      analysis.totalCostCents
+    );
+    expect(perStop[0].stopName).toBe('Jaipur');
+    expect(perStop[0].amountCents).toBe(1140000); // 9000 + 2400
+    expect(perStop[1].stopName).toBe('Pushkar');
+    expect(perStop[1].amountCents).toBe(120000);
   });
 });

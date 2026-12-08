@@ -5,6 +5,7 @@ alter table public.expenses drop constraint if exists expenses_split_type_check;
 alter table public.expenses add constraint expenses_split_type_check
   check (split_type in ('equal', 'exact', 'percentage', 'shares'));
 
+alter table public.trips add column if not exists budget_cents bigint null;
 alter table public.expenses add column if not exists receipt_url text null;
 alter table public.expenses add column if not exists stop_id uuid null references public.stops(id) on delete set null;
 alter table public.stops add column if not exists skipped_member_ids text[] not null default '{}';

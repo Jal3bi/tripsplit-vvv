@@ -29,6 +29,7 @@ export interface Trip {
   end_date: string; // YYYY-MM-DD
   base_currency: string;
   join_code: string;
+  budget_cents?: number | null;
   status: TripStatus;
   closed_at: string | null;
   version: number;
@@ -185,6 +186,27 @@ export interface CarbonFootprintSummary {
   flightBaselineCo2Kg: number;
   savedVsFlightKg: number;
   legCount: number;
+}
+
+export interface BudgetBurnRateSummary {
+  budgetCents: number;
+  spentCents: number;
+  remainingCents: number;
+  percentUsed: number;
+  elapsedDays: number;
+  totalTripDays: number;
+  dailyBurnCents: number;
+  projectedDepletionDay: number | null; // null if budget lasts beyond trip end or 0 spend
+  isOverBudget: boolean;
+  statusLine: string;
+}
+
+export interface StopCostItem {
+  stopId: string;
+  stopName: string;
+  amountCents: number;
+  percentage: number;
+  expenseCount: number;
 }
 
 export interface TripAnalysis {

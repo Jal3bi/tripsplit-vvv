@@ -172,20 +172,39 @@ export function RouteMap({ stops, selectedStopId, onSelectStop }: RouteMapProps)
   return (
     <div className="relative z-0 isolate overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
       <div ref={containerRef} className="z-0 h-72 w-full sm:h-80" />
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/80 px-4 py-2 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
-        <span className="font-medium">
-          Interactive Route Map ({geocodedStops.length}/{stops.length} stops plotted)
-        </span>
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" /> Origin
+      <div className="space-y-1.5 border-t border-slate-100 bg-slate-50/80 px-4 py-2.5 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-medium">
+            Interactive Route Map ({geocodedStops.length}/{stops.length} stops plotted)
           </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#1A2340] dark:bg-indigo-400" /> Stop
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#FF5A5F]" /> Destination
-          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" /> Origin
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-[#1A2340] dark:bg-indigo-400" /> Stop
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-[#FF5A5F]" /> Destination
+            </span>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-slate-200/70 pt-1.5 text-[11px] dark:border-slate-800">
+          {(['train', 'car', 'bus', 'flight', 'bike', 'walking'] as const).map((m) => (
+            <span key={m} className="inline-flex items-center gap-1.5">
+              <span
+                className="inline-block h-0.5 w-3.5"
+                style={{
+                  backgroundColor: TRAVEL_MODE_META[m].color,
+                  borderTop:
+                    m === 'flight' || m === 'walking'
+                      ? `2px dashed ${TRAVEL_MODE_META[m].color}`
+                      : undefined,
+                }}
+              />
+              {TRAVEL_MODE_META[m].label}
+            </span>
+          ))}
         </div>
       </div>
     </div>

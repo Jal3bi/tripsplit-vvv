@@ -18,7 +18,7 @@ import {
   getOrSeedDemoTrip,
   listRecentTrips,
 } from '@/lib/trip-repository';
-import { CURRENCY_META, TRAVEL_MODE_META } from '@/lib/tripsplit-engine';
+import { CURRENCY_META, TRAVEL_MODE_META, toCents } from '@/lib/tripsplit-engine';
 import type { TravelMode, Trip } from '@/lib/types';
 
 export default function HomePage() {
@@ -42,6 +42,7 @@ export default function HomePage() {
   const [creatorName, setCreatorName] = useState('');
   const [creatorPasscode, setCreatorPasscode] = useState('');
   const [creatorUpi, setCreatorUpi] = useState('');
+  const [budgetInput, setBudgetInput] = useState('');
   const [travelMode, setTravelMode] = useState<TravelMode>('train');
   const [creating, setCreating] = useState(false);
   const [createErr, setCreateErr] = useState<string | null>(null);
@@ -123,6 +124,10 @@ export default function HomePage() {
         creatorName,
         creatorUpiId: creatorUpi,
         creatorPasscode: creatorPasscode.trim(),
+        budgetCents:
+          budgetInput.trim() && Number(budgetInput) > 0
+            ? toCents(Number(budgetInput))
+            : null,
         travelMode,
       });
       if (typeof window !== 'undefined' && bundle.members[0]) {
@@ -604,6 +609,21 @@ export default function HomePage() {
                     className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Optional Group Budget Target ({CURRENCY_META[baseCurrency]?.symbol ?? baseCurrency})
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="100"
+                  value={budgetInput}
+                  onChange={(e) => setBudgetInput(e.target.value)}
+                  placeholder="e.g. 40000 (enables live burn-rate meter)"
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 font-mono text-xs text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                />
               </div>
 
               <div className="flex justify-end gap-2 pt-2">

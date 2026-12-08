@@ -164,6 +164,7 @@ export interface CreateTripInput {
   creatorName: string;
   creatorUpiId?: string;
   creatorPasscode?: string;
+  budgetCents?: number | null;
   travelMode?: TravelMode;
 }
 
@@ -211,7 +212,12 @@ export async function getOrSeedDemoTrip(): Promise<TripBundle> {
   }
 
   const demo = buildRajasthanDemoBundle();
-  const { error: tripErr } = await supabase.from('trips').insert(demo.trip);
+  let { error: tripErr } = await supabase.from('trips').insert(demo.trip);
+  if (tripErr) {
+    const { budget_cents: _b, ...fallbackTrip } = demo.trip;
+    const retryInsert = await supabase.from('trips').insert(fallbackTrip);
+    tripErr = retryInsert.error;
+  }
   if (tripErr) {
     const { data: retry } = await supabase
       .from('trips')
@@ -262,6 +268,7 @@ export async function createTrip(input: CreateTripInput): Promise<TripBundle> {
     end_date: input.endDate,
     base_currency: input.baseCurrency,
     join_code: joinCode,
+    budget_cents: input.budgetCents ?? null,
     status: 'active',
     closed_at: null,
     version: 1,
@@ -337,7 +344,12 @@ export async function createTrip(input: CreateTripInput): Promise<TripBundle> {
     return bundle;
   }
 
-  const { error: tripErr } = await supabase.from('trips').insert(trip);
+  let { error: tripErr } = await supabase.from('trips').insert(trip);
+  if (tripErr) {
+    const { budget_cents: _b, ...fallbackTrip } = trip;
+    const retry = await supabase.from('trips').insert(fallbackTrip);
+    tripErr = retry.error;
+  }
   if (tripErr) throw new Error(tripErr.message);
 
   let { error: memErr } = await supabase.from('members').insert(creator);
@@ -1158,6 +1170,46 @@ export async function setTripClosedStatus(
       status === 'closed'
         ? 'closed the trip & locked settlement'
         : 'reopened the trip for edits',
+  });
+}
+
+export async function updateTripBudget(
+  tripId: string,
+  budgetCents: number | null,
+  currencyCode: string,
+  actorName?: string
+): Promise<void> {
+  const now = new Date().toISOString();
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    const bundles = ensureLocalDemoSeeded();
+    const bundle = bundles[tripId];
+    if (!bundle) return;
+    bundle.trip = { ...bundle.trip, budget_cents: budgetCents, updated_at: now };
+    writeLocalBundles(bundles, tripId);
+  } else {
+    const { error } = await supabase
+      .from('trips')
+      .update({ budget_cents: budgetCents, updated_at: now })
+      .eq('id', tripId);
+    if (error) {
+      const cached = getCachedTripBundleOffline(tripId);
+      if (cached) {
+        cached.trip = { ...cached.trip, budget_cents: budgetCents, updated_at: now };
+        cacheTripBundleOffline(cached);
+      }
+    }
+  }
+
+  await logAuditEvent({
+    tripId,
+    actorName: actorName ?? 'Admin',
+    action: 'edited',
+    entityType: 'trip',
+    summary:
+      budgetCents && budgetCents > 0
+        ? `set group budget to ${formatMoney(budgetCents, currencyCode)}`
+        : 'cleared group budget target',
   });
 }
 

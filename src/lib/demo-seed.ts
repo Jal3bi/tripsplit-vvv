@@ -57,6 +57,7 @@ export function buildRajasthanDemoBundle(customTripId?: string): TripBundle {
       end_date: day6,
       base_currency: 'INR',
       join_code: 'RAJ101',
+      budget_cents: 1500000,
       status: 'active',
       closed_at: null,
       version: 1,

@@ -14,6 +14,7 @@ create table if not exists public.trips (
   end_date date not null,
   base_currency text not null default 'INR',
   join_code text not null unique,
+  budget_cents bigint null,
   status text not null default 'active' check (status in ('active', 'closed')),
   closed_at timestamptz null,
   version integer not null default 1,

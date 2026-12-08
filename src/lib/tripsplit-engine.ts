@@ -1,6 +1,7 @@
 import type {
   ActivityLogEntry,
   AuditLogRecord,
+  BudgetBurnRateSummary,
   CarbonFootprintSummary,
   CategoryBreakdownItem,
   DaySpendingItem,
@@ -11,6 +12,7 @@ import type {
   SettlementPayment,
   SimplifiedTransfer,
   Stop,
+  StopCostItem,
   TravelMode,
   Trip,
   TripAnalysis,
@@ -1121,4 +1123,132 @@ export function parseQuickExpenseInput(
     category,
     stopId,
   };
+}
+
+/**
+ * Computes live group budget burn-rate & depletion forecast.
+ */
+export function computeBudgetBurnRate(
+  trip: Trip,
+  totalCostCents: number,
+  expenses: ExpenseWithSplits[]
+): BudgetBurnRateSummary | null {
+  const budgetCents = trip.budget_cents ?? 0;
+  if (budgetCents <= 0) return null;
+
+  const startTs = new Date(`${trip.start_date}T00:00:00Z`).getTime();
+  const endTs = new Date(`${trip.end_date}T00:00:00Z`).getTime();
+  const totalTripDays =
+    Number.isFinite(startTs) && Number.isFinite(endTs) && endTs >= startTs
+      ? Math.max(1, Math.floor((endTs - startTs) / (1000 * 60 * 60 * 24)) + 1)
+      : 1;
+
+  // Determine elapsed days from latest trip expense date (or current date clamped to trip range)
+  let latestDayIdx = 1;
+  for (const exp of expenses) {
+    const expDayTs = new Date(`${exp.expense_date.slice(0, 10)}T00:00:00Z`).getTime();
+    if (Number.isFinite(expDayTs) && Number.isFinite(startTs)) {
+      const idx = Math.floor((expDayTs - startTs) / (1000 * 60 * 60 * 24)) + 1;
+      if (idx > latestDayIdx) latestDayIdx = idx;
+    }
+  }
+  const elapsedDays = Math.min(totalTripDays, Math.max(1, latestDayIdx));
+  const dailyBurnCents = Math.round(totalCostCents / elapsedDays);
+  const remainingCents = budgetCents - totalCostCents;
+  const percentUsed = Math.round((totalCostCents / budgetCents) * 100);
+  const isOverBudget = remainingCents < 0;
+
+  const projectedDepletionDay =
+    dailyBurnCents > 0 ? Math.ceil(budgetCents / dailyBurnCents) : null;
+
+  let statusLine = '';
+  if (isOverBudget) {
+    statusLine = `Over budget by ${formatMoney(
+      Math.abs(remainingCents),
+      trip.base_currency
+    )} (avg ${formatMoney(dailyBurnCents, trip.base_currency)}/day).`;
+  } else if (totalCostCents === 0) {
+    statusLine = `Full ${formatMoney(budgetCents, trip.base_currency)} budget available across ${totalTripDays} days.`;
+  } else if (projectedDepletionDay !== null && projectedDepletionDay <= totalTripDays) {
+    statusLine = `Average ${formatMoney(
+      dailyBurnCents,
+      trip.base_currency
+    )}/day — at this pace you'll hit ${formatMoney(
+      0,
+      trip.base_currency
+    )} on Day ${projectedDepletionDay}.`;
+  } else {
+    statusLine = `Average ${formatMoney(
+      dailyBurnCents,
+      trip.base_currency
+    )}/day — on track with ${formatMoney(remainingCents, trip.base_currency)} buffer.`;
+  }
+
+  return {
+    budgetCents,
+    spentCents: totalCostCents,
+    remainingCents,
+    percentUsed,
+    elapsedDays,
+    totalTripDays,
+    dailyBurnCents,
+    projectedDepletionDay,
+    isOverBudget,
+    statusLine,
+  };
+}
+
+/**
+ * Computes spending breakdown per route stop (explicit stop_id first, then title/notes match).
+ */
+export function computeCostPerStop(
+  stops: Stop[],
+  expenses: ExpenseWithSplits[],
+  totalCostCents: number
+): StopCostItem[] {
+  const sortedStops = [...stops].sort((a, b) => a.order_index - b.order_index);
+  const stopMap = new Map(sortedStops.map((s) => [s.id, s]));
+  const totals = new Map<string, { name: string; cents: number; count: number }>();
+
+  for (const s of sortedStops) {
+    totals.set(s.id, { name: s.name, cents: 0, count: 0 });
+  }
+
+  const GENERAL_ID = '__general__';
+  for (const exp of expenses) {
+    let matchedId: string | null =
+      exp.stop_id && stopMap.has(exp.stop_id) ? exp.stop_id : null;
+
+    if (!matchedId) {
+      const hay = `${exp.title} ${exp.notes ?? ''}`.toLowerCase();
+      for (const s of sortedStops) {
+        const escaped = s.name.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        if (new RegExp(`\\b${escaped}\\b`, 'i').test(hay)) {
+          matchedId = s.id;
+          break;
+        }
+      }
+    }
+
+    const bucketId = matchedId ?? GENERAL_ID;
+    const prev = totals.get(bucketId) ?? {
+      name: 'General / Transit',
+      cents: 0,
+      count: 0,
+    };
+    prev.cents += exp.amount_cents;
+    prev.count += 1;
+    totals.set(bucketId, prev);
+  }
+
+  return Array.from(totals.entries())
+    .filter(([, val]) => val.cents > 0)
+    .map(([stopId, val]) => ({
+      stopId,
+      stopName: val.name,
+      amountCents: val.cents,
+      percentage: totalCostCents > 0 ? (val.cents / totalCostCents) * 100 : 0,
+      expenseCount: val.count,
+    }))
+    .sort((a, b) => b.amountCents - a.amountCents);
 }

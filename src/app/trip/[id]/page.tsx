@@ -43,6 +43,7 @@ import {
   toggleMemberSkipStop,
   updateLegTravelMode,
   updateMemberStatus,
+  updateTripBudget,
   upsertStop,
 } from '@/lib/trip-repository';
 import {
@@ -715,6 +716,20 @@ export default function TripWorkspacePage() {
                 nextStatus === 'closed'
                   ? 'Trip closed & final settlement locked!'
                   : 'Trip reopened for edits.'
+              );
+              await loadBundle(true);
+            }}
+            onUpdateBudget={async (budgetCents) => {
+              await updateTripBudget(
+                trip.id,
+                budgetCents,
+                trip.base_currency,
+                actingMember?.name
+              );
+              showToast(
+                budgetCents
+                  ? `Budget target updated to ${formatMoney(budgetCents, trip.base_currency)}.`
+                  : 'Group budget cleared.'
               );
               await loadBundle(true);
             }}

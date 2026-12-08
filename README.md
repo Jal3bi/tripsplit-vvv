@@ -58,8 +58,9 @@
 
 ## Extra Features Implemented
 
-1. **Interactive Route Map (Leaflet + OpenStreetMap)**: Plots numbered stop pins, color-coded travel-mode polylines (dashed for flights/walking), click-to-inspect popups, and Haversine estimated distances & travel durations per leg.
-2. **Trip Carbon Footprint & Distance Tracker**: Estimates total distance (km), per-person & group CO₂ emissions (kg) from each leg's travel mode, and displays CO₂ saved compared to flying.
+1. **Interactive Color-Coded Route Map (Leaflet + OpenStreetMap)**: Plots numbered stop pins, color-coded travel-mode polylines (`Train`, `Car/Cab`, `Bus`, `Flight`, `Bike`, `Walking`) with live redraw on mid-route stop edits, click-to-inspect popups, and Haversine estimated distances & travel durations per leg.
+2. **Live Budget Burn-Rate Meter & Cost-Per-Stop Bar Chart**: Admin can set an optional group budget target (e.g. `₹40,000`) to track daily burn-rate and projected depletion day alongside a city-by-city **Cost per Stop** spending breakdown.
+3. **Trip Carbon Footprint & Distance Tracker**: Estimates total distance (km), per-person & group CO₂ emissions (kg) from each leg's travel mode, and displays CO₂ saved compared to flying.
 3. **Stop-Level "Skip / Join" Toggles**: Members can mark themselves as skipping a specific stop (e.g., Pushkar), and stop-tagged expenses automatically exclude stop skippers.
 4. **Quick-Type Expense Bar (Deterministic Regex)**: Type `"Dinner 2400 Riya"` or `"Scooter 1200 Karan Pushkar"` to auto-parse title, amount, payer, category, and stop in 1 tap (zero AI touching money math).
 5. **Before vs. After Debt-Simplification Visualizer**: Side-by-side comparison of raw IOUs vs. simplified transfers with percentage reduction in UPI pings.
