@@ -32,7 +32,7 @@ export function TripSplitLogo({
         {/* Left half of pin — Deep Navy */}
         <path
           d="M50 6 C25.7 6 6 25.7 6 50 C6 79.5 50 110 50 110 C50 110 94 79.5 94 50 C94 25.7 74.3 6 50 6 Z"
-          className="fill-[#1A2340] dark:fill-slate-200"
+          className="fill-brand-navy dark:fill-slate-200"
           clipPath="url(#tripsplit-pin-left)"
         />
 
@@ -65,7 +65,7 @@ export function TripSplitLogo({
 
       {showWordmark && (
         <span
-          className={`${textSize} font-extrabold tracking-tight text-[#1A2340] dark:text-white`}
+          className={`${textSize} font-extrabold tracking-tight text-brand-navy dark:text-white`}
         >
           tripsplit
         </span>

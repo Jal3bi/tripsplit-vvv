@@ -1,3 +1,5 @@
+import { logNonFatalError } from './errors';
+
 export interface PlaceSuggestion {
   canonicalName: string;
   lat: number;
@@ -315,8 +317,8 @@ export async function resolvePlaceWithFallback(
         }
       }
     }
-  } catch {
-    // Graceful fallback: return null coordinates without failing stop creation
+  } catch (err) {
+    logNonFatalError('geocode.nominatimFallback', err);
   }
 
   return { lat: null, lng: null, suggestion: null };

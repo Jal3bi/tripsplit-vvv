@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { logNonFatalError } from './errors';
 
 let client: SupabaseClient | null = null;
 
@@ -13,7 +14,8 @@ export function getNormalizedSupabaseUrl(): string {
   try {
     const parsed = new URL(raw);
     return parsed.origin;
-  } catch {
+  } catch (err) {
+    logNonFatalError('supabase.urlOrigin', err);
     return raw;
   }
 }

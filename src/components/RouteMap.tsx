@@ -202,10 +202,10 @@ export const RouteMap = memo(function RouteMap({
               <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" /> Origin
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#1A2340] dark:bg-indigo-400" /> Stop
+              <span className="h-2.5 w-2.5 rounded-full bg-brand-navy dark:bg-indigo-400" /> Stop
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#FF5A5F]" /> Destination
+              <span className="h-2.5 w-2.5 rounded-full bg-brand-coral" /> Destination
             </span>
           </div>
         </div>

@@ -28,7 +28,7 @@ export const CATEGORY_META: Record<
     color: '#181C62',
     bgClass:
       'bg-indigo-50 border-indigo-200 dark:bg-indigo-950/60 dark:border-indigo-800',
-    textClass: 'text-[#181C62] dark:text-indigo-200',
+    textClass: 'text-brand-navy-deep dark:text-indigo-200',
   },
   food: {
     label: 'Food',

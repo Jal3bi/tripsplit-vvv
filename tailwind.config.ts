@@ -30,8 +30,10 @@ const config = {
         },
         brand: {
           navy: '#1A2340',
+          'navy-hover': '#26335c',
           'navy-deep': '#181C62',
           coral: '#FF5A5F',
+          'coral-hover': '#e14b50',
           orange: '#FF821C',
           sky: '#1EA7FD',
           paper: '#FAF9F6',

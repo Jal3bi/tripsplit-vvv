@@ -35,7 +35,7 @@ export const BalancesTab = memo(function BalancesTab({
             </p>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-            <Scale className="h-3.5 w-3.5 text-[#FF5A5F]" />
+            <Scale className="h-3.5 w-3.5 text-brand-coral" />
             Sum of Net Balances = {formatMoney(0, trip.base_currency)}
           </span>
         </div>
@@ -139,7 +139,7 @@ export const BalancesTab = memo(function BalancesTab({
             </p>
           </div>
           {analysis.unoptimizedTransactionCount > analysis.simplifiedTransfers.length && (
-            <span className="rounded-full bg-rose-50 px-3 py-1 text-xs font-semibold text-[#FF5A5F] dark:bg-rose-950/60 dark:text-rose-300">
+            <span className="rounded-full bg-rose-50 px-3 py-1 text-xs font-semibold text-brand-coral dark:bg-rose-950/60 dark:text-rose-300">
               {analysis.unoptimizedTransactionCount} raw pairs →{' '}
               {analysis.simplifiedTransfers.length} transfers
             </span>

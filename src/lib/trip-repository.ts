@@ -1,4 +1,6 @@
 import { hashMemberPin } from './crypto';
+import { RepoError } from './errors';
+import { formatMoney } from './format';
 import { resolvePlaceWithFallback } from './place-knowledge';
 import { appendLocalAuditLog, localRepository } from './repo/local-adapter';
 import { createSupabaseRepository } from './repo/supabase-adapter';
@@ -17,7 +19,6 @@ import { getSupabaseClient, isSupabaseConfigured } from './supabase';
 import {
   AVATAR_COLORS,
   computeFractionalOrderIndex,
-  formatMoney,
   generateJoinCode,
 } from './tripsplit-engine';
 import type {
@@ -26,15 +27,21 @@ import type {
   Member,
   SettlementPayment,
   Stop,
-  TravelMode,
   Trip,
   TripBundle,
 } from './types';
+import {
+  addMemberSchema,
+  createTripSchema,
+  expenseInputSchema,
+  joinCodeSchema,
+  stopInputSchema,
+} from './validation';
 
 export type { CreateTripInput };
 
 function uuid(): string {
-  if (typeof globalThis.crypto !== 'undefined' && typeof globalThis.crypto.randomUUID === 'function') {
+  if (typeof globalThis.crypto?.randomUUID === 'function') {
     return globalThis.crypto.randomUUID();
   }
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
@@ -46,10 +53,40 @@ function uuid(): string {
 
 function activeRepo(): TripRepositoryAdapter {
   const supabase = getSupabaseClient();
-  if (supabase && isSupabaseConfigured()) {
-    return createSupabaseRepository(supabase);
-  }
-  return localRepository;
+  return supabase && isSupabaseConfigured()
+    ? createSupabaseRepository(supabase)
+    : localRepository;
+}
+
+function buildStopEndpoint(
+  id: string,
+  tripId: string,
+  name: string,
+  orderIndex: number,
+  travelMode: Stop['travel_mode_to_next'],
+  arrivalAt: string,
+  departureAt: string,
+  durationHours: number,
+  notes: string,
+  geo: { lat: number | null; lng: number | null },
+  now: string
+): Stop {
+  return {
+    id,
+    trip_id: tripId,
+    name: name.trim(),
+    order_index: orderIndex,
+    travel_mode_to_next: travelMode,
+    arrival_at: arrivalAt,
+    departure_at: departureAt,
+    duration_hours: durationHours,
+    notes,
+    lat: geo.lat,
+    lng: geo.lng,
+    version: 1,
+    created_at: now,
+    updated_at: now,
+  };
 }
 
 export async function logAuditEvent(input: {
@@ -68,32 +105,25 @@ export async function logAuditEvent(input: {
     summary: input.summary,
     created_at: new Date().toISOString(),
   };
-
   appendLocalAuditLog(record);
   await activeRepo().logAuditEvent(record);
 }
 
-export async function listRecentTrips(): Promise<Trip[]> {
-  return activeRepo().listRecentTrips();
-}
-
-export async function getOrSeedDemoTrip(): Promise<TripBundle> {
-  return activeRepo().getOrSeedDemoTrip();
-}
+export const listRecentTrips = (): Promise<Trip[]> => activeRepo().listRecentTrips();
+export const getOrSeedDemoTrip = (): Promise<TripBundle> =>
+  activeRepo().getOrSeedDemoTrip();
 
 export async function createTrip(input: CreateTripInput): Promise<TripBundle> {
+  const parsed = createTripSchema.safeParse(input);
+  if (!parsed.success) {
+    throw new RepoError('VALIDATION', parsed.error.issues[0]?.message ?? 'Invalid trip');
+  }
   const now = new Date().toISOString();
   const tripId = uuid();
-  const creatorId = uuid();
-  const originId = uuid();
-  const destId = uuid();
-  const joinCode = generateJoinCode();
-
   const [originGeo, destGeo] = await Promise.all([
     resolvePlaceWithFallback(input.origin),
     resolvePlaceWithFallback(input.destination),
   ]);
-
   const trip: Trip = {
     id: tripId,
     name: input.name.trim(),
@@ -102,7 +132,7 @@ export async function createTrip(input: CreateTripInput): Promise<TripBundle> {
     start_date: input.startDate,
     end_date: input.endDate,
     base_currency: input.baseCurrency,
-    join_code: joinCode,
+    join_code: generateJoinCode(),
     budget_cents: input.budgetCents ?? null,
     status: 'active',
     closed_at: null,
@@ -111,13 +141,11 @@ export async function createTrip(input: CreateTripInput): Promise<TripBundle> {
     created_at: now,
     updated_at: now,
   };
-
   const hashedPasscode = input.creatorPasscode?.trim()
     ? await hashMemberPin(tripId, input.creatorPasscode.trim())
     : null;
-
   const creator: Member = {
-    id: creatorId,
+    id: uuid(),
     trip_id: tripId,
     name: input.creatorName.trim(),
     role: 'admin',
@@ -130,63 +158,49 @@ export async function createTrip(input: CreateTripInput): Promise<TripBundle> {
     has_pin: Boolean(hashedPasscode),
     created_at: now,
   };
-
   const stops: Stop[] = [
-    {
-      id: originId,
-      trip_id: tripId,
-      name: input.origin.trim(),
-      order_index: 1000,
-      travel_mode_to_next: input.travelMode ?? 'train',
-      arrival_at: `${input.startDate}T08:00:00.000Z`,
-      departure_at: `${input.startDate}T09:00:00.000Z`,
-      duration_hours: 1,
-      notes: 'Trip origin',
-      lat: originGeo.lat,
-      lng: originGeo.lng,
-      version: 1,
-      created_at: now,
-      updated_at: now,
-    },
-    {
-      id: destId,
-      trip_id: tripId,
-      name: input.destination.trim(),
-      order_index: 2000,
-      travel_mode_to_next: 'none',
-      arrival_at: `${input.endDate}T12:00:00.000Z`,
-      departure_at: `${input.endDate}T18:00:00.000Z`,
-      duration_hours: 6,
-      notes: 'Final destination',
-      lat: destGeo.lat,
-      lng: destGeo.lng,
-      version: 1,
-      created_at: now,
-      updated_at: now,
-    },
+    buildStopEndpoint(
+      uuid(),
+      tripId,
+      input.origin,
+      1000,
+      input.travelMode ?? 'train',
+      `${input.startDate}T08:00:00.000Z`,
+      `${input.startDate}T09:00:00.000Z`,
+      1,
+      'Trip origin',
+      originGeo,
+      now
+    ),
+    buildStopEndpoint(
+      uuid(),
+      tripId,
+      input.destination,
+      2000,
+      'none',
+      `${input.endDate}T12:00:00.000Z`,
+      `${input.endDate}T18:00:00.000Z`,
+      6,
+      'Final destination',
+      destGeo,
+      now
+    ),
   ];
-
-  const bundle: TripBundle = {
-    trip,
-    members: [creator],
+  return activeRepo().createPreparedTrip(
+    { trip, members: [creator], stops, expenses: [], settlements: [], auditLogs: [] },
     stops,
-    expenses: [],
-    settlements: [],
-    auditLogs: [],
-  };
-
-  return activeRepo().createPreparedTrip(bundle, stops, creator);
+    creator
+  );
 }
 
 export async function findTripByJoinCode(code: string): Promise<Trip | null> {
-  const cleanCode = code.trim().toUpperCase();
-  if (!cleanCode) return null;
-  return activeRepo().findTripByJoinCode(cleanCode);
+  const parsed = joinCodeSchema.safeParse(code);
+  if (!parsed.success) return null;
+  return activeRepo().findTripByJoinCode(parsed.data);
 }
 
-export async function fetchTripBundle(tripId: string): Promise<TripBundle | null> {
-  return activeRepo().fetchTripBundle(tripId);
-}
+export const fetchTripBundle = (tripId: string): Promise<TripBundle | null> =>
+  activeRepo().fetchTripBundle(tripId);
 
 export async function verifyMemberSeatPin(
   tripId: string,
@@ -198,10 +212,16 @@ export async function verifyMemberSeatPin(
 }
 
 export async function addMemberToTrip(input: AddMemberInput): Promise<Member> {
+  const parsed = addMemberSchema.safeParse(input);
+  if (!parsed.success) {
+    throw new RepoError(
+      'VALIDATION',
+      parsed.error.issues[0]?.message ?? 'Invalid member input'
+    );
+  }
   const hashedPasscode = input.passcode?.trim()
     ? await hashMemberPin(input.tripId, input.passcode.trim())
     : null;
-
   const member: Member = {
     id: uuid(),
     trip_id: input.tripId,
@@ -219,13 +239,11 @@ export async function addMemberToTrip(input: AddMemberInput): Promise<Member> {
     has_pin: Boolean(hashedPasscode),
     created_at: new Date().toISOString(),
   };
-
   return activeRepo().addMemberToTrip(member, input);
 }
 
 export async function updateMemberStatus(input: UpdateMemberInput): Promise<void> {
   await activeRepo().updateMemberStatus(input);
-
   if (input.memberName) {
     await logAuditEvent({
       tripId: input.tripId,
@@ -241,7 +259,28 @@ export async function updateMemberStatus(input: UpdateMemberInput): Promise<void
   }
 }
 
+function resolveInsertionBounds(sorted: Stop[], input: UpsertStopInput) {
+  let prevIdx: number | null = null;
+  let nextIdx: number | null = null;
+  if (input.insertAtStart && sorted.length > 0) {
+    nextIdx = sorted[0].order_index;
+  } else if (input.insertAfterStopId) {
+    const idx = sorted.findIndex((s) => s.id === input.insertAfterStopId);
+    if (idx >= 0) {
+      prevIdx = sorted[idx].order_index;
+      nextIdx = idx + 1 < sorted.length ? sorted[idx + 1].order_index : null;
+    }
+  } else if (sorted.length > 0) {
+    prevIdx = sorted[sorted.length - 1].order_index;
+  }
+  return { prevIdx, nextIdx };
+}
+
 export async function upsertStop(input: UpsertStopInput): Promise<Stop> {
+  const parsed = stopInputSchema.safeParse(input);
+  if (!parsed.success) {
+    throw new RepoError('VALIDATION', parsed.error.issues[0]?.message ?? 'Invalid stop');
+  }
   const now = new Date().toISOString();
   const geo = await resolvePlaceWithFallback(input.name);
   const sorted = [...input.existingStops].sort((a, b) => a.order_index - b.order_index);
@@ -249,8 +288,8 @@ export async function upsertStop(input: UpsertStopInput): Promise<Stop> {
 
   if (input.stopId) {
     const existing = sorted.find((s) => s.id === input.stopId);
-    if (!existing) throw new Error('Stop no longer exists — list refreshed.');
-
+    if (!existing) throw new RepoError('NOT_FOUND', 'Stop no longer exists — list refreshed.');
+    const sameName = existing.name.toLowerCase() === input.name.trim().toLowerCase();
     const updatedStop: Stop = {
       ...existing,
       name: input.name.trim(),
@@ -259,20 +298,12 @@ export async function upsertStop(input: UpsertStopInput): Promise<Stop> {
       departure_at: input.departureAt,
       duration_hours: input.durationHours,
       notes: input.notes,
-      lat:
-        existing.name.toLowerCase() === input.name.trim().toLowerCase()
-          ? existing.lat
-          : geo.lat,
-      lng:
-        existing.name.toLowerCase() === input.name.trim().toLowerCase()
-          ? existing.lng
-          : geo.lng,
+      lat: sameName ? existing.lat : geo.lat,
+      lng: sameName ? existing.lng : geo.lng,
       version: existing.version + 1,
       updated_at: now,
     };
-
     const saved = await repo.updateStop(updatedStop, input.expectedVersion);
-
     await logAuditEvent({
       tripId: input.tripId,
       actorName: input.actorName ?? 'Member',
@@ -283,48 +314,29 @@ export async function upsertStop(input: UpsertStopInput): Promise<Stop> {
     return saved;
   }
 
-  let prevIdx: number | null = null;
-  let nextIdx: number | null = null;
-
-  if (input.insertAtStart && sorted.length > 0) {
-    nextIdx = sorted[0].order_index;
-  } else if (input.insertAfterStopId) {
-    const afterIndex = sorted.findIndex((s) => s.id === input.insertAfterStopId);
-    if (afterIndex >= 0) {
-      prevIdx = sorted[afterIndex].order_index;
-      nextIdx = afterIndex + 1 < sorted.length ? sorted[afterIndex + 1].order_index : null;
-    }
-  } else if (sorted.length > 0) {
-    prevIdx = sorted[sorted.length - 1].order_index;
-  }
-
-  const orderIndex = computeFractionalOrderIndex(prevIdx, nextIdx);
+  const { prevIdx, nextIdx } = resolveInsertionBounds(sorted, input);
+  const lastStop = sorted[sorted.length - 1];
   const prevStopToPromote =
-    nextIdx === null &&
-    sorted.length > 0 &&
-    sorted[sorted.length - 1].travel_mode_to_next === 'none'
-      ? sorted[sorted.length - 1]
-      : null;
-
-  const newStop: Stop = {
-    id: uuid(),
-    trip_id: input.tripId,
-    name: input.name.trim(),
-    order_index: orderIndex,
-    travel_mode_to_next: nextIdx === null ? 'none' : input.travelModeToNext,
-    arrival_at: input.arrivalAt,
-    departure_at: input.departureAt,
-    duration_hours: input.durationHours,
-    notes: input.notes,
-    lat: geo.lat,
-    lng: geo.lng,
-    version: 1,
-    created_at: now,
-    updated_at: now,
-  };
+    nextIdx === null && lastStop?.travel_mode_to_next === 'none' ? lastStop : null;
+  const newStop = buildStopEndpoint(
+    uuid(),
+    input.tripId,
+    input.name,
+    computeFractionalOrderIndex(prevIdx, nextIdx),
+    nextIdx === null ? 'none' : input.travelModeToNext,
+    input.arrivalAt ?? '',
+    input.departureAt ?? '',
+    input.durationHours ?? 0,
+    input.notes ?? '',
+    geo,
+    now
+  );
+  newStop.arrival_at = input.arrivalAt;
+  newStop.departure_at = input.departureAt;
+  newStop.duration_hours = input.durationHours;
+  newStop.notes = input.notes;
 
   const inserted = await repo.insertStop(newStop, prevStopToPromote);
-
   await logAuditEvent({
     tripId: input.tripId,
     actorName: input.actorName ?? 'Member',
@@ -335,19 +347,14 @@ export async function upsertStop(input: UpsertStopInput): Promise<Stop> {
   return inserted;
 }
 
-export async function updateLegTravelMode(input: UpdateLegModeInput): Promise<void> {
-  return activeRepo().updateLegTravelMode(input);
-}
+export const updateLegTravelMode = (input: UpdateLegModeInput): Promise<void> =>
+  activeRepo().updateLegTravelMode(input);
 
-export async function toggleMemberSkipStop(
-  input: ToggleSkipStopInput
-): Promise<string[]> {
+export async function toggleMemberSkipStop(input: ToggleSkipStopInput): Promise<string[]> {
   const nextSkipped = input.currentlySkipped
     ? input.existingSkippedIds.filter((id) => id !== input.memberId)
     : Array.from(new Set([...input.existingSkippedIds, input.memberId]));
-
   await activeRepo().toggleMemberSkipStop(input, nextSkipped);
-
   await logAuditEvent({
     tripId: input.tripId,
     actorName: input.memberName,
@@ -357,16 +364,13 @@ export async function toggleMemberSkipStop(
       ? `rejoined stop "${input.stopName}"`
       : `marked skipping stop "${input.stopName}"`,
   });
-
   return nextSkipped;
 }
 
-export async function reorderStops(input: {
+export const reorderStops = (input: {
   tripId: string;
   orderedStopIds: string[];
-}): Promise<void> {
-  return activeRepo().reorderStops(input.tripId, input.orderedStopIds);
-}
+}): Promise<void> => activeRepo().reorderStops(input.tripId, input.orderedStopIds);
 
 export async function deleteStop(
   tripId: string,
@@ -387,11 +391,16 @@ export async function deleteStop(
 export async function addOrUpdateExpense(
   input: SaveExpenseInput
 ): Promise<ExpenseWithSplits> {
+  const parsed = expenseInputSchema.safeParse(input);
+  if (!parsed.success) {
+    throw new RepoError(
+      'VALIDATION',
+      parsed.error.issues[0]?.message ?? 'Invalid expense'
+    );
+  }
   const now = new Date().toISOString();
   const expenseId = input.expenseId ?? uuid();
   const isEdit = Boolean(input.expenseId);
-  const nextVersion = isEdit ? (input.expectedVersion ?? 1) + 1 : 1;
-
   const expenseRecord: ExpenseWithSplits = {
     id: expenseId,
     trip_id: input.tripId,
@@ -406,7 +415,7 @@ export async function addOrUpdateExpense(
     receipt_url: input.receiptUrl ?? null,
     stop_id: input.stopId ?? null,
     created_by_member_id: input.createdByMemberId,
-    version: nextVersion,
+    version: isEdit ? (input.expectedVersion ?? 1) + 1 : 1,
     created_at: now,
     updated_at: now,
     splits: input.splits.map((s) => ({
@@ -419,34 +428,21 @@ export async function addOrUpdateExpense(
   };
 
   const saved = await activeRepo().saveExpense(expenseRecord, input);
-
   const amtFmt = formatMoney(input.amountCents, input.currencyCode ?? 'INR');
-  if (isEdit) {
-    const prevAmtFmt =
-      input.previousAmountCents !== undefined
-        ? formatMoney(input.previousAmountCents, input.currencyCode ?? 'INR')
-        : null;
-    const changeDesc =
-      prevAmtFmt && input.previousAmountCents !== input.amountCents
-        ? ` (${prevAmtFmt} → ${amtFmt})`
-        : ` (${amtFmt})`;
-    await logAuditEvent({
-      tripId: input.tripId,
-      actorName: input.actorName ?? 'Member',
-      action: 'edited',
-      entityType: 'expense',
-      summary: `edited expense "${input.title.trim()}"${changeDesc}`,
-    });
-  } else {
-    await logAuditEvent({
-      tripId: input.tripId,
-      actorName: input.actorName ?? 'Member',
-      action: 'created',
-      entityType: 'expense',
-      summary: `added ${input.title.trim()} ${amtFmt}`,
-    });
-  }
-
+  const prevAmt =
+    input.previousAmountCents !== undefined &&
+    input.previousAmountCents !== input.amountCents
+      ? `${formatMoney(input.previousAmountCents, input.currencyCode ?? 'INR')} → ${amtFmt}`
+      : amtFmt;
+  await logAuditEvent({
+    tripId: input.tripId,
+    actorName: input.actorName ?? 'Member',
+    action: isEdit ? 'edited' : 'created',
+    entityType: 'expense',
+    summary: isEdit
+      ? `edited expense "${input.title.trim()}" (${prevAmt})`
+      : `added ${input.title.trim()} ${amtFmt}`,
+  });
   return saved;
 }
 
@@ -507,10 +503,10 @@ export async function updateTripBudget(
   });
 }
 
-export async function recordSettlementPayment(
+export function recordSettlementPayment(
   input: RecordSettlementInput
 ): Promise<SettlementPayment> {
-  const payment: SettlementPayment = {
+  return activeRepo().recordSettlementPayment({
     id: uuid(),
     trip_id: input.tripId,
     from_member_id: input.fromMemberId,
@@ -519,17 +515,11 @@ export async function recordSettlementPayment(
     is_paid: true,
     paid_at: new Date().toISOString(),
     note: input.note ?? null,
-  };
-  return activeRepo().recordSettlementPayment(payment);
+  });
 }
 
-export async function resetDemoTrip(): Promise<TripBundle> {
-  return activeRepo().resetDemoTrip();
-}
-
-export function subscribeToTripUpdates(
+export const resetDemoTrip = (): Promise<TripBundle> => activeRepo().resetDemoTrip();
+export const subscribeToTripUpdates = (
   tripId: string,
   onRemoteChange: (source: string) => void
-): () => void {
-  return activeRepo().subscribeToTripUpdates(tripId, onRemoteChange);
-}
+): (() => void) => activeRepo().subscribeToTripUpdates(tripId, onRemoteChange);

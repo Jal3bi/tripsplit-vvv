@@ -81,7 +81,7 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
       {isDark ? (
         <Sun className="h-3.5 w-3.5 text-amber-400" />
       ) : (
-        <Moon className="h-3.5 w-3.5 text-[#1A2340]" />
+        <Moon className="h-3.5 w-3.5 text-brand-navy" />
       )}
       {!compact && (
         <span className="hidden sm:inline">{isDark ? 'Light' : 'Dark'}</span>

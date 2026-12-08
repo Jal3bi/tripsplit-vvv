@@ -64,7 +64,7 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className="min-h-screen bg-[#FAF9F6] font-sans text-slate-900 antialiased transition-colors selection:bg-rose-100 selection:text-[#1A2340] dark:bg-slate-950 dark:text-slate-100 dark:selection:bg-rose-900/40 dark:selection:text-white">
+      <body className="min-h-screen bg-brand-paper font-sans text-slate-900 antialiased transition-colors selection:bg-rose-100 selection:text-brand-navy dark:bg-slate-950 dark:text-slate-100 dark:selection:bg-rose-900/40 dark:selection:text-white">
         <ThemeProvider>
           {children}
           <PwaRegistrar />

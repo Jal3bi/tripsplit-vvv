@@ -1,4 +1,5 @@
 import { buildRajasthanDemoBundle } from '../demo-seed';
+import { RepoError, logNonFatalError } from '../errors';
 import type {
   AuditLogRecord,
   ExpenseWithSplits,
@@ -9,6 +10,7 @@ import type {
   Trip,
   TripBundle,
 } from '../types';
+import { sanitizeLocalMembers, toTripSummaryList } from './mappers';
 import type {
   AddMemberInput,
   SaveExpenseInput,
@@ -27,9 +29,9 @@ function readJsonStore<T>(key: string, fallback: T): T {
   if (typeof window === 'undefined') return fallback;
   try {
     const raw = window.localStorage.getItem(key);
-    if (!raw) return fallback;
-    return JSON.parse(raw) as T;
-  } catch {
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch (err) {
+    logNonFatalError(`readJsonStore(${key})`, err);
     return fallback;
   }
 }
@@ -38,8 +40,8 @@ function writeJsonStore(key: string, value: unknown) {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // ignore quota errors
+  } catch (err) {
+    logNonFatalError(`writeJsonStore(${key})`, err);
   }
 }
 
@@ -54,8 +56,8 @@ function writeLocalBundles(bundles: Record<string, TripBundle>, notifyTripId?: s
       const ch = new BroadcastChannel(BROADCAST_CHANNEL_NAME);
       ch.postMessage({ tripId: notifyTripId, ts: Date.now() });
       ch.close();
-    } catch {
-      // ignore
+    } catch (err) {
+      logNonFatalError('broadcastChannel', err);
     }
   }
 }
@@ -67,33 +69,27 @@ export function cacheTripBundleOffline(bundle: TripBundle) {
 }
 
 export function getCachedTripBundleOffline(tripId: string): TripBundle | null {
-  const cache = readJsonStore<Record<string, TripBundle>>(OFFLINE_CACHE_KEY, {});
-  return cache[tripId] ?? null;
+  return readJsonStore<Record<string, TripBundle>>(OFFLINE_CACHE_KEY, {})[tripId] ?? null;
 }
 
 export function getCachedTripsOffline(): Trip[] {
   const cache = readJsonStore<Record<string, TripBundle>>(OFFLINE_CACHE_KEY, {});
-  return Object.values(cache)
-    .map((b) => b.trip)
-    .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+  return toTripSummaryList(Object.values(cache).map((b) => b.trip));
 }
 
 export function readLocalAuditLogs(tripId: string): AuditLogRecord[] {
-  const all = readJsonStore<Record<string, AuditLogRecord[]>>(LOCAL_AUDIT_KEY, {});
-  return all[tripId] ?? [];
+  return readJsonStore<Record<string, AuditLogRecord[]>>(LOCAL_AUDIT_KEY, {})[tripId] ?? [];
 }
 
 export function appendLocalAuditLog(record: AuditLogRecord) {
   const all = readJsonStore<Record<string, AuditLogRecord[]>>(LOCAL_AUDIT_KEY, {});
-  const list = all[record.trip_id] ?? [];
-  all[record.trip_id] = [record, ...list].slice(0, 150);
+  all[record.trip_id] = [record, ...(all[record.trip_id] ?? [])].slice(0, 150);
   writeJsonStore(LOCAL_AUDIT_KEY, all);
 }
 
 function ensureLocalDemoSeeded(): Record<string, TripBundle> {
   const bundles = readLocalBundles();
-  const hasDemo = Object.values(bundles).some((b) => b.trip.join_code === 'RAJ101');
-  if (!hasDemo) {
+  if (!Object.values(bundles).some((b) => b.trip.join_code === 'RAJ101')) {
     const demo = buildRajasthanDemoBundle();
     demo.auditLogs = [];
     bundles[demo.trip.id] = demo;
@@ -102,12 +98,10 @@ function ensureLocalDemoSeeded(): Record<string, TripBundle> {
   return bundles;
 }
 
-function sanitizeMembersForClient(members: Member[]): Member[] {
-  return members.map((m) => ({
-    ...m,
-    passcode: null,
-    has_pin: m.has_pin ?? Boolean(m.passcode),
-  }));
+function getBundleOrThrow(bundles: Record<string, TripBundle>, tripId: string): TripBundle {
+  const bundle = bundles[tripId];
+  if (!bundle) throw new RepoError('NOT_FOUND', 'Trip not found');
+  return bundle;
 }
 
 export const localRepository: TripRepositoryAdapter = {
@@ -122,9 +116,7 @@ export const localRepository: TripRepositoryAdapter = {
 
   async listRecentTrips(): Promise<Trip[]> {
     const bundles = ensureLocalDemoSeeded();
-    return Object.values(bundles)
-      .map((b) => b.trip)
-      .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+    return toTripSummaryList(Object.values(bundles).map((b) => b.trip));
   },
 
   async getOrSeedDemoTrip(): Promise<TripBundle> {
@@ -159,7 +151,7 @@ export const localRepository: TripRepositoryAdapter = {
     if (!found) return null;
     return {
       ...found,
-      members: sanitizeMembersForClient(found.members),
+      members: sanitizeLocalMembers(found.members),
       auditLogs:
         found.auditLogs && found.auditLogs.length > 0
           ? found.auditLogs
@@ -173,17 +165,14 @@ export const localRepository: TripRepositoryAdapter = {
     hashedPin: string
   ): Promise<boolean> {
     const bundles = ensureLocalDemoSeeded();
-    const bundle = bundles[tripId];
-    const member = bundle?.members.find((m) => m.id === memberId);
+    const member = bundles[tripId]?.members.find((m) => m.id === memberId);
     if (!member) return false;
-    if (!member.passcode) return true;
-    return member.passcode === hashedPin;
+    return !member.passcode || member.passcode === hashedPin;
   },
 
   async addMemberToTrip(member: Member, input: AddMemberInput): Promise<Member> {
     const bundles = ensureLocalDemoSeeded();
-    const bundle = bundles[input.tripId];
-    if (!bundle) throw new Error('Trip not found');
+    const bundle = getBundleOrThrow(bundles, input.tripId);
     bundle.members = [...bundle.members, member];
     bundle.trip.updated_at = new Date().toISOString();
     writeLocalBundles(bundles, input.tripId);
@@ -192,8 +181,7 @@ export const localRepository: TripRepositoryAdapter = {
 
   async updateMemberStatus(input: UpdateMemberInput): Promise<void> {
     const bundles = ensureLocalDemoSeeded();
-    const bundle = bundles[input.tripId];
-    if (!bundle) throw new Error('Trip not found');
+    const bundle = getBundleOrThrow(bundles, input.tripId);
     bundle.members = bundle.members.map((m) =>
       m.id === input.memberId
         ? {
@@ -214,12 +202,12 @@ export const localRepository: TripRepositoryAdapter = {
 
   async updateStop(updatedStop: Stop, expectedVersion?: number): Promise<Stop> {
     const bundles = ensureLocalDemoSeeded();
-    const bundle = bundles[updatedStop.trip_id];
-    if (!bundle) throw new Error('Trip not found');
+    const bundle = getBundleOrThrow(bundles, updatedStop.trip_id);
     const existing = bundle.stops.find((s) => s.id === updatedStop.id);
-    if (!existing) throw new Error('Stop no longer exists — list refreshed.');
+    if (!existing) throw new RepoError('NOT_FOUND', 'Stop no longer exists — list refreshed.');
     if (expectedVersion !== undefined && existing.version !== expectedVersion) {
-      throw new Error(
+      throw new RepoError(
+        'CONFLICT',
         'Stop was modified concurrently by another member. Refreshed latest itinerary!'
       );
     }
@@ -231,8 +219,7 @@ export const localRepository: TripRepositoryAdapter = {
 
   async insertStop(newStop: Stop, prevStopToPromote: Stop | null): Promise<Stop> {
     const bundles = ensureLocalDemoSeeded();
-    const bundle = bundles[newStop.trip_id];
-    if (!bundle) throw new Error('Trip not found');
+    const bundle = getBundleOrThrow(bundles, newStop.trip_id);
     const updatedStops = bundle.stops.map((s) =>
       prevStopToPromote && s.id === prevStopToPromote.id
         ? {
@@ -253,8 +240,7 @@ export const localRepository: TripRepositoryAdapter = {
   async updateLegTravelMode(input: UpdateLegModeInput): Promise<void> {
     const now = new Date().toISOString();
     const bundles = ensureLocalDemoSeeded();
-    const bundle = bundles[input.tripId];
-    if (!bundle) throw new Error('Trip not found');
+    const bundle = getBundleOrThrow(bundles, input.tripId);
     bundle.stops = bundle.stops.map((s) =>
       s.id === input.stopId
         ? { ...s, travel_mode_to_next: input.travelMode, updated_at: now }
@@ -284,8 +270,7 @@ export const localRepository: TripRepositoryAdapter = {
   async reorderStops(tripId: string, orderedStopIds: string[]): Promise<void> {
     const now = new Date().toISOString();
     const bundles = ensureLocalDemoSeeded();
-    const bundle = bundles[tripId];
-    if (!bundle) throw new Error('Trip not found');
+    const bundle = getBundleOrThrow(bundles, tripId);
     const byId = new Map(bundle.stops.map((s) => [s.id, s]));
     bundle.stops = orderedStopIds
       .map((id, idx) => {
@@ -320,20 +305,20 @@ export const localRepository: TripRepositoryAdapter = {
     input: SaveExpenseInput
   ): Promise<ExpenseWithSplits> {
     const bundles = ensureLocalDemoSeeded();
-    const bundle = bundles[input.tripId];
-    if (!bundle) throw new Error('Trip not found');
+    const bundle = getBundleOrThrow(bundles, input.tripId);
     const existingExp = input.expenseId
       ? bundle.expenses.find((e) => e.id === input.expenseId)
       : undefined;
     if (input.expenseId) {
       if (!existingExp) {
-        throw new Error('Expense no longer exists — reload latest trip.');
+        throw new RepoError('NOT_FOUND', 'Expense no longer exists — reload latest trip.');
       }
       if (
         input.expectedVersion !== undefined &&
         existingExp.version !== input.expectedVersion
       ) {
-        throw new Error(
+        throw new RepoError(
+          'CONFLICT',
           'Another collaborator modified this expense while you were editing. Reloaded latest version.'
         );
       }
@@ -356,11 +341,15 @@ export const localRepository: TripRepositoryAdapter = {
 
   async setTripClosedStatus(tripId: string, status: 'active' | 'closed'): Promise<void> {
     const now = new Date().toISOString();
-    const closedAt = status === 'closed' ? now : null;
     const bundles = ensureLocalDemoSeeded();
     const bundle = bundles[tripId];
     if (!bundle) return;
-    bundle.trip = { ...bundle.trip, status, closed_at: closedAt, updated_at: now };
+    bundle.trip = {
+      ...bundle.trip,
+      status,
+      closed_at: status === 'closed' ? now : null,
+      updated_at: now,
+    };
     writeLocalBundles(bundles, tripId);
   },
 
@@ -375,8 +364,7 @@ export const localRepository: TripRepositoryAdapter = {
 
   async recordSettlementPayment(payment: SettlementPayment): Promise<SettlementPayment> {
     const bundles = ensureLocalDemoSeeded();
-    const bundle = bundles[payment.trip_id];
-    if (!bundle) throw new Error('Trip not found');
+    const bundle = getBundleOrThrow(bundles, payment.trip_id);
     bundle.settlements = [payment, ...bundle.settlements];
     writeLocalBundles(bundles, payment.trip_id);
     return payment;
@@ -402,14 +390,10 @@ export const localRepository: TripRepositoryAdapter = {
     }
     const ch = new BroadcastChannel(BROADCAST_CHANNEL_NAME);
     ch.onmessage = (ev) => {
-      if (ev.data?.tripId === tripId) {
-        onRemoteChange('local-tab');
-      }
+      if (ev.data?.tripId === tripId) onRemoteChange('local-tab');
     };
     const onStorage = (ev: StorageEvent) => {
-      if (ev.key === LOCAL_STORAGE_KEY) {
-        onRemoteChange('local-storage');
-      }
+      if (ev.key === LOCAL_STORAGE_KEY) onRemoteChange('local-storage');
     };
     window.addEventListener('storage', onStorage);
     return () => {
