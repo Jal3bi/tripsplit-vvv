@@ -135,10 +135,18 @@ export interface CategoryBreakdownItem {
 
 export interface DaySpendingItem {
   date: string; // YYYY-MM-DD
+  shortDate: string; // e.g. "Dec 01"
   dayLabel: string; // e.g. "Day 1 · Dec 01"
   amountCents: number;
   cumulativeCents: number;
   count: number;
+}
+
+export interface ActivityLogEntry {
+  id: string;
+  timestamp: string; // ISO string
+  message: string;
+  kind: 'trip' | 'member' | 'stop' | 'expense' | 'settlement';
 }
 
 export interface SimplifiedTransfer {

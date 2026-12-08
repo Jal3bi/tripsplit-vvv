@@ -1,10 +1,12 @@
 import type {
+  ActivityLogEntry,
   CategoryBreakdownItem,
   DaySpendingItem,
   ExpenseCategory,
   ExpenseWithSplits,
   Member,
   MemberFinancialSummary,
+  SettlementPayment,
   SimplifiedTransfer,
   Stop,
   TravelMode,
@@ -30,40 +32,45 @@ export const CATEGORY_META: Record<
   { label: string; color: string; bgClass: string; textClass: string }
 > = {
   stay: {
-    label: 'Stay & Lodging',
-    color: '#2563EB',
-    bgClass: 'bg-blue-50 border-blue-200',
-    textClass: 'text-blue-700',
+    label: 'Stay',
+    color: '#181C62',
+    bgClass:
+      'bg-indigo-50 border-indigo-200 dark:bg-indigo-950/60 dark:border-indigo-800',
+    textClass: 'text-[#181C62] dark:text-indigo-200',
   },
   food: {
-    label: 'Food & Dining',
-    color: '#F59E0B',
-    bgClass: 'bg-amber-50 border-amber-200',
-    textClass: 'text-amber-700',
+    label: 'Food',
+    color: '#FF821C',
+    bgClass:
+      'bg-orange-50 border-orange-200 dark:bg-orange-950/50 dark:border-orange-800',
+    textClass: 'text-orange-700 dark:text-orange-300',
   },
   transport: {
-    label: 'Transport & Fuel',
-    color: '#0D9488',
-    bgClass: 'bg-teal-50 border-teal-200',
-    textClass: 'text-teal-700',
+    label: 'Transport',
+    color: '#1EA7FD',
+    bgClass: 'bg-sky-50 border-sky-200 dark:bg-sky-950/50 dark:border-sky-800',
+    textClass: 'text-sky-700 dark:text-sky-300',
   },
   activities: {
-    label: 'Activities & Entry',
-    color: '#8B5CF6',
-    bgClass: 'bg-violet-50 border-violet-200',
-    textClass: 'text-violet-700',
+    label: 'Activities',
+    color: '#FF5A5F',
+    bgClass:
+      'bg-rose-50 border-rose-200 dark:bg-rose-950/50 dark:border-rose-800',
+    textClass: 'text-rose-700 dark:text-rose-300',
   },
   shopping: {
     label: 'Shopping',
-    color: '#EC4899',
-    bgClass: 'bg-pink-50 border-pink-200',
-    textClass: 'text-pink-700',
+    color: '#8B5CF6',
+    bgClass:
+      'bg-violet-50 border-violet-200 dark:bg-violet-950/50 dark:border-violet-800',
+    textClass: 'text-violet-700 dark:text-violet-300',
   },
   other: {
     label: 'Other',
     color: '#64748B',
-    bgClass: 'bg-slate-100 border-slate-200',
-    textClass: 'text-slate-700',
+    bgClass:
+      'bg-slate-100 border-slate-200 dark:bg-slate-800 dark:border-slate-700',
+    textClass: 'text-slate-700 dark:text-slate-300',
   },
 };
 
@@ -387,11 +394,26 @@ export function analyzeTrip(
     .sort((a, b) => b.amountCents - a.amountCents);
 
   const tripStartTs = new Date(`${trip.start_date}T00:00:00Z`).getTime();
-  const sortedDates = Object.keys(dayTotals).sort();
+  const tripEndTs = new Date(`${trip.end_date}T00:00:00Z`).getTime();
+
+  // Include every calendar day in the trip range (up to 60 days) plus any out-of-range expense dates
+  const allDateKeys = new Set<string>(Object.keys(dayTotals));
+  if (Number.isFinite(tripStartTs) && Number.isFinite(tripEndTs) && tripEndTs >= tripStartTs) {
+    const spanDays = Math.min(
+      60,
+      Math.floor((tripEndTs - tripStartTs) / (1000 * 60 * 60 * 24)) + 1
+    );
+    for (let i = 0; i < spanDays; i++) {
+      const d = new Date(tripStartTs + i * 24 * 60 * 60 * 1000);
+      allDateKeys.add(d.toISOString().slice(0, 10));
+    }
+  }
+
+  const sortedDates = Array.from(allDateKeys).sort();
   let cumulativeCents = 0;
 
   const dayWiseTrend: DaySpendingItem[] = sortedDates.map((dateStr) => {
-    const { cents, count } = dayTotals[dateStr];
+    const { cents, count } = dayTotals[dateStr] ?? { cents: 0, count: 0 };
     cumulativeCents += cents;
     const dateTs = new Date(`${dateStr}T00:00:00Z`).getTime();
     const diffDays = Math.floor((dateTs - tripStartTs) / (1000 * 60 * 60 * 24)) + 1;
@@ -403,6 +425,7 @@ export function analyzeTrip(
     const dayPrefix = diffDays >= 1 ? `Day ${diffDays}` : 'Pre-trip';
     return {
       date: dateStr,
+      shortDate: formattedDate,
       dayLabel: `${dayPrefix} · ${formattedDate}`,
       amountCents: cents,
       cumulativeCents,
@@ -498,12 +521,106 @@ export function generateJoinCode(): string {
 }
 
 export const AVATAR_COLORS = [
-  '#2563EB', // Cobalt
-  '#0D9488', // Teal
-  '#D97706', // Amber
+  '#181C62', // Deep Navy
+  '#FF821C', // Sunset Orange
+  '#1EA7FD', // Sky Blue
+  '#FF5A5F', // Coral
+  '#059669', // Emerald
   '#7C3AED', // Violet
   '#DB2777', // Pink
-  '#059669', // Emerald
-  '#DC2626', // Crimson
   '#4F46E5', // Indigo
 ];
+
+/**
+ * Generates a chronological activity feed (newest first) from trip state.
+ */
+export function buildActivityLog(
+  trip: Trip,
+  members: Member[],
+  stops: Stop[],
+  expenses: ExpenseWithSplits[],
+  settlements: SettlementPayment[]
+): ActivityLogEntry[] {
+  const memberMap = new Map(members.map((m) => [m.id, m]));
+  const admin = members.find((m) => m.role === 'admin') ?? members[0];
+  const entries: ActivityLogEntry[] = [];
+
+  entries.push({
+    id: `trip-created-${trip.id}`,
+    timestamp: trip.created_at,
+    message: `${admin?.name ?? 'Admin'} created ${trip.name} (${trip.origin} → ${
+      trip.destination
+    })`,
+    kind: 'trip',
+  });
+
+  if (trip.status === 'closed' && trip.closed_at) {
+    entries.push({
+      id: `trip-closed-${trip.id}`,
+      timestamp: trip.closed_at,
+      message: `${admin?.name ?? 'Admin'} closed the trip & finalized settlement`,
+      kind: 'trip',
+    });
+  }
+
+  const tripStartTs = new Date(`${trip.start_date}T00:00:00Z`).getTime();
+  for (const m of members) {
+    if (m.id === admin?.id) continue;
+    const joinedTs = new Date(m.joined_at).getTime();
+    const dayNum = Math.floor((joinedTs - tripStartTs) / (1000 * 60 * 60 * 24)) + 1;
+    const dayText = dayNum > 1 ? ` on Day ${dayNum}` : '';
+    entries.push({
+      id: `member-join-${m.id}`,
+      timestamp: m.joined_at,
+      message: `${m.name} joined the trip${dayText}`,
+      kind: 'member',
+    });
+    if (m.status === 'left' && m.left_at) {
+      entries.push({
+        id: `member-left-${m.id}`,
+        timestamp: m.left_at,
+        message: `${m.name} left the trip`,
+        kind: 'member',
+      });
+    }
+  }
+
+  for (const s of stops) {
+    if (s.created_at !== trip.created_at) {
+      entries.push({
+        id: `stop-${s.id}`,
+        timestamp: s.updated_at || s.created_at,
+        message: `Route stop "${s.name}" added/updated`,
+        kind: 'stop',
+      });
+    }
+  }
+
+  for (const e of expenses) {
+    const payer = memberMap.get(e.paid_by_member_id);
+    entries.push({
+      id: `exp-${e.id}`,
+      timestamp: e.created_at || e.expense_date,
+      message: `${payer?.name ?? 'Member'} added ${e.title} ${formatMoney(
+        e.amount_cents,
+        trip.base_currency
+      )}`,
+      kind: 'expense',
+    });
+  }
+
+  for (const st of settlements) {
+    const from = memberMap.get(st.from_member_id);
+    const to = memberMap.get(st.to_member_id);
+    entries.push({
+      id: `settle-${st.id}`,
+      timestamp: st.paid_at,
+      message: `${from?.name ?? 'Member'} paid ${
+        to?.name ?? 'Member'
+      } ${formatMoney(st.amount_cents, trip.base_currency)}`,
+      kind: 'settlement',
+    });
+  }
+
+  return entries.sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+}

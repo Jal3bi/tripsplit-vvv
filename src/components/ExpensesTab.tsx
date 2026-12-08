@@ -92,7 +92,6 @@ export function ExpensesTab({
   const [modalOpen, setModalOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState<ExpenseWithSplits | null>(null);
 
-  // Form state
   const [title, setTitle] = useState('');
   const [amountInput, setAmountInput] = useState('');
   const [category, setCategory] = useState<ExpenseCategory>('food');
@@ -196,17 +195,13 @@ export function ExpensesTab({
     if (Number.isNaN(d.getTime())) return;
     const iso = d.toISOString();
 
-    // Re-apply late-joiner / early-leaver defaults unless explicitly overridden
     const nextSelected: string[] = [];
     for (const m of members) {
       const elig = checkMemberEligibility(m, iso);
-      if (elig.eligible || overriddenIds.includes(m.id)) {
-        // Keep previously selected or auto-include newly eligible active members
-        if (elig.eligible) {
-          nextSelected.push(m.id);
-        } else if (overriddenIds.includes(m.id) && selectedIds.includes(m.id)) {
-          nextSelected.push(m.id);
-        }
+      if (elig.eligible) {
+        nextSelected.push(m.id);
+      } else if (overriddenIds.includes(m.id) && selectedIds.includes(m.id)) {
+        nextSelected.push(m.id);
       }
     }
     setSelectedIds(nextSelected);
@@ -215,7 +210,7 @@ export function ExpensesTab({
   function toggleMemberSplit(memberId: string) {
     const elig = eligibilityByMember.get(memberId);
     if (elig && !elig.eligible && !overriddenIds.includes(memberId)) {
-      return; // Cannot select ineligible member without Admin override
+      return;
     }
     setSelectedIds((prev) =>
       prev.includes(memberId) ? prev.filter((id) => id !== memberId) : [...prev, memberId]
@@ -334,10 +329,12 @@ export function ExpensesTab({
   return (
     <div className="space-y-4">
       {/* Header + Quick Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <div>
-          <h2 className="text-base font-bold text-slate-900">Shared Expenses</h2>
-          <p className="text-xs text-slate-500">
+          <h2 className="text-base font-bold text-slate-900 dark:text-white">
+            Shared Expenses
+          </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             Late-joiner &amp; early-leaver rules are enforced automatically by expense date.
           </p>
         </div>
@@ -347,20 +344,20 @@ export function ExpensesTab({
             <button
               type="button"
               onClick={() => openAddModal(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 transition hover:bg-amber-100"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-orange-300 bg-orange-50 px-3.5 py-2 text-xs font-semibold text-orange-800 transition hover:bg-orange-100 dark:border-orange-900 dark:bg-orange-950/50 dark:text-orange-300"
             >
               <BookmarkCheck className="h-3.5 w-3.5" /> + Fixed / Advance Cost
             </button>
             <button
               type="button"
               onClick={() => openAddModal(false)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#FF5A5F] px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#e14b50]"
             >
               <Plus className="h-4 w-4" /> Add Expense
             </button>
           </div>
         ) : (
-          <span className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">
+          <span className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
             <Lock className="h-3.5 w-3.5" /> Trip closed (read-only)
           </span>
         )}
@@ -368,7 +365,7 @@ export function ExpensesTab({
 
       {/* Category Filter Bar */}
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-        <span className="inline-flex items-center gap-1 pr-1 text-xs font-semibold text-slate-500">
+        <span className="inline-flex items-center gap-1 pr-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
           <Filter className="h-3.5 w-3.5" /> Filter:
         </span>
         <button
@@ -376,8 +373,8 @@ export function ExpensesTab({
           onClick={() => setCategoryFilter('all')}
           className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition ${
             categoryFilter === 'all'
-              ? 'bg-slate-900 text-white'
-              : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
+              ? 'bg-[#1A2340] text-white dark:bg-[#FF5A5F]'
+              : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-700'
           }`}
         >
           All ({expenses.length})
@@ -387,8 +384,8 @@ export function ExpensesTab({
           onClick={() => setCategoryFilter('fixed')}
           className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition ${
             categoryFilter === 'fixed'
-              ? 'bg-amber-600 text-white'
-              : 'bg-white text-amber-700 ring-1 ring-amber-200 hover:bg-amber-50'
+              ? 'bg-[#FF821C] text-white'
+              : 'bg-white text-orange-700 ring-1 ring-orange-200 hover:bg-orange-50 dark:bg-slate-900 dark:text-orange-300 dark:ring-orange-900'
           }`}
         >
           Fixed / Advance ({expenses.filter((e) => e.is_fixed_advance).length})
@@ -402,11 +399,11 @@ export function ExpensesTab({
               onClick={() => setCategoryFilter(cat)}
               className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition ${
                 categoryFilter === cat
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
+                  ? 'bg-[#1A2340] text-white dark:bg-[#FF5A5F]'
+                  : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-700'
               }`}
             >
-              {CATEGORY_META[cat].label.split(' ')[0]} ({count})
+              {CATEGORY_META[cat].label} ({count})
             </button>
           );
         })}
@@ -414,10 +411,12 @@ export function ExpensesTab({
 
       {/* Expense List */}
       {filteredExpenses.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center dark:border-slate-700 dark:bg-slate-900">
           <Receipt className="mx-auto mb-3 h-9 w-9 text-slate-400" />
-          <h3 className="text-sm font-semibold text-slate-800">No expenses logged yet</h3>
-          <p className="mt-1 text-xs text-slate-500">
+          <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+            No expenses logged yet
+          </h3>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             Add hotel bookings, meals, transport tickets, or activities to start splitting.
           </p>
         </div>
@@ -433,7 +432,7 @@ export function ExpensesTab({
             return (
               <div
                 key={exp.id}
-                className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-slate-300"
+                className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700"
               >
                 <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
                   <div className="space-y-1.5">
@@ -444,21 +443,23 @@ export function ExpensesTab({
                         {catMeta.label}
                       </span>
                       {exp.is_fixed_advance && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-orange-300 bg-orange-50 px-2.5 py-0.5 text-[11px] font-semibold text-orange-800 dark:border-orange-900 dark:bg-orange-950/60 dark:text-orange-300">
                           <BookmarkCheck className="h-3 w-3" /> Fixed Advance
                         </span>
                       )}
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                         {exp.split_type === 'equal' ? 'Equal split' : 'Exact split'}
                       </span>
                     </div>
 
-                    <h3 className="text-base font-bold text-slate-900">{exp.title}</h3>
+                    <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                      {exp.title}
+                    </h3>
 
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
                       <span>
                         Paid by{' '}
-                        <strong className="font-semibold text-slate-800">
+                        <strong className="font-semibold text-slate-800 dark:text-slate-200">
                           {payer?.name ?? 'Unknown'}
                         </strong>
                       </span>
@@ -478,7 +479,7 @@ export function ExpensesTab({
                     </div>
 
                     {exp.notes && (
-                      <p className="text-xs text-slate-600">{exp.notes}</p>
+                      <p className="text-xs text-slate-600 dark:text-slate-300">{exp.notes}</p>
                     )}
 
                     {/* Per-member split breakdown chips */}
@@ -493,8 +494,8 @@ export function ExpensesTab({
                               key={sp.member_id}
                               className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-medium ${
                                 isSelf
-                                  ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200'
-                                  : 'bg-slate-50 text-slate-700 ring-1 ring-slate-200'
+                                  ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800'
+                                  : 'bg-slate-50 text-slate-700 ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700'
                               }`}
                             >
                               {mem?.name ?? 'Member'}:{' '}
@@ -502,7 +503,10 @@ export function ExpensesTab({
                                 {formatMoney(sp.amount_cents, trip.base_currency)}
                               </span>
                               {sp.is_explicit_override && (
-                                <span title="Included via Admin Override" className="text-amber-600">
+                                <span
+                                  title="Included via Admin Override"
+                                  className="text-orange-600 dark:text-orange-400"
+                                >
                                   *
                                 </span>
                               )}
@@ -515,7 +519,7 @@ export function ExpensesTab({
                         return (
                           <span
                             key={ex.id}
-                            className="inline-flex items-center gap-1 rounded-lg bg-slate-100/70 px-2 py-0.5 text-[11px] text-slate-400 line-through"
+                            className="inline-flex items-center gap-1 rounded-lg bg-slate-100/70 px-2 py-0.5 text-[11px] text-slate-400 line-through dark:bg-slate-800/60 dark:text-slate-500"
                             title={
                               elig.reason === 'late_joiner'
                                 ? 'Joined after this expense'
@@ -532,7 +536,7 @@ export function ExpensesTab({
                   </div>
 
                   <div className="flex items-center justify-between gap-3 sm:flex-col sm:items-end">
-                    <div className="font-mono text-lg font-extrabold text-slate-900 tabular-nums">
+                    <div className="font-mono text-lg font-extrabold text-[#1A2340] tabular-nums dark:text-white">
                       {formatMoney(exp.amount_cents, trip.base_currency)}
                     </div>
 
@@ -541,7 +545,7 @@ export function ExpensesTab({
                         <button
                           type="button"
                           onClick={() => openEditModal(exp)}
-                          className="rounded-lg p-1.5 text-slate-400 transition hover:bg-blue-50 hover:text-blue-600"
+                          className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-[#FF5A5F] dark:hover:bg-rose-950/60"
                           title="Edit expense"
                         >
                           <Edit3 className="h-4 w-4" />
@@ -549,7 +553,7 @@ export function ExpensesTab({
                         <button
                           type="button"
                           onClick={() => onDeleteExpense(exp.id)}
-                          className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
+                          className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/60"
                           title="Delete expense"
                         >
                           <Trash2 className="h-4 w-4" />
@@ -566,19 +570,19 @@ export function ExpensesTab({
 
       {/* Add / Edit Expense Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/50 p-4 backdrop-blur-sm">
-          <div className="my-8 w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
-            <h3 className="text-lg font-bold text-slate-900">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/60 p-4 backdrop-blur-sm">
+          <div className="my-8 w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white">
               {editingExpense ? 'Edit Expense' : 'Add Shared Expense'}
             </h3>
-            <p className="mt-0.5 text-xs text-slate-500">
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
               Deterministic cent-exact math automatically protects against rounding errors and
               late-joiner charges.
             </p>
 
             <form onSubmit={handleSubmit} className="mt-4 space-y-4">
               {errorMsg && (
-                <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-300">
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>{errorMsg}</span>
                 </div>
@@ -586,18 +590,20 @@ export function ExpensesTab({
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-semibold text-slate-700">Title *</label>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Title *
+                  </label>
                   <input
                     type="text"
                     required
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g. Jaipur Hotel, Dinner, Scooter Rental"
-                    className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Amount ({currencySymbol}) *
                   </label>
                   <input
@@ -608,18 +614,20 @@ export function ExpensesTab({
                     value={amountInput}
                     onChange={(e) => setAmountInput(e.target.value)}
                     placeholder="0.00"
-                    className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 font-mono text-sm font-semibold text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 font-mono text-sm font-semibold text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">Category</label>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Category
+                  </label>
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value as ExpenseCategory)}
-                    className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-medium text-slate-900 outline-none focus:border-blue-500"
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   >
                     {CATEGORIES.map((c) => (
                       <option key={c} value={c}>
@@ -630,7 +638,7 @@ export function ExpensesTab({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Date &amp; Time
                   </label>
                   <input
@@ -638,18 +646,18 @@ export function ExpensesTab({
                     required
                     value={expenseDateLocal}
                     onChange={(e) => handleDateChange(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs text-slate-900 outline-none focus:border-blue-500"
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Paid By *
                   </label>
                   <select
                     value={paidById}
                     onChange={(e) => setPaidById(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-900 outline-none focus:border-blue-500"
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   >
                     {members.map((m) => (
                       <option key={m.id} value={m.id}>
@@ -661,12 +669,12 @@ export function ExpensesTab({
               </div>
 
               {/* Fixed Advance Cost Toggle */}
-              <label className="flex cursor-pointer items-center justify-between rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5">
+              <label className="flex cursor-pointer items-center justify-between rounded-xl border border-orange-200 bg-orange-50/70 px-3.5 py-2.5 dark:border-orange-900/70 dark:bg-orange-950/30">
                 <div>
-                  <div className="text-xs font-bold text-amber-900">
+                  <div className="text-xs font-bold text-orange-900 dark:text-orange-200">
                     Inherent / Fixed Advance Cost
                   </div>
-                  <div className="text-[11px] text-amber-700">
+                  <div className="text-[11px] text-orange-700 dark:text-orange-300">
                     Pre-booked hotel, cab, rental, or tickets paid up front
                   </div>
                 </div>
@@ -674,24 +682,24 @@ export function ExpensesTab({
                   type="checkbox"
                   checked={isFixedAdvance}
                   onChange={(e) => setIsFixedAdvance(e.target.checked)}
-                  className="h-4 w-4 rounded border-amber-400 text-amber-600 focus:ring-amber-500"
+                  className="h-4 w-4 rounded border-orange-400 text-[#FF821C] focus:ring-[#FF821C]"
                 />
               </label>
 
               {/* Split Type Switcher */}
               <div>
                 <div className="mb-2 flex items-center justify-between">
-                  <label className="text-xs font-semibold text-slate-700">
+                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Split Among Members
                   </label>
-                  <div className="inline-flex rounded-xl bg-slate-100 p-0.5">
+                  <div className="inline-flex rounded-xl bg-slate-100 p-0.5 dark:bg-slate-800">
                     <button
                       type="button"
                       onClick={() => setSplitType('equal')}
                       className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
                         splitType === 'equal'
-                          ? 'bg-white text-slate-900 shadow-sm'
-                          : 'text-slate-600'
+                          ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white'
+                          : 'text-slate-600 dark:text-slate-400'
                       }`}
                     >
                       Equal Split
@@ -701,8 +709,8 @@ export function ExpensesTab({
                       onClick={() => setSplitType('exact')}
                       className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
                         splitType === 'exact'
-                          ? 'bg-white text-slate-900 shadow-sm'
-                          : 'text-slate-600'
+                          ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white'
+                          : 'text-slate-600 dark:text-slate-400'
                       }`}
                     >
                       Exact Amounts
@@ -710,7 +718,7 @@ export function ExpensesTab({
                   </div>
                 </div>
 
-                <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+                <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
                   {members.map((m) => {
                     const elig = eligibilityByMember.get(m.id) ?? {
                       eligible: true,
@@ -724,7 +732,9 @@ export function ExpensesTab({
                       <div
                         key={m.id}
                         className={`flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 ${
-                          lockedOut ? 'bg-slate-50/80' : 'bg-white'
+                          lockedOut
+                            ? 'bg-slate-50/80 dark:bg-slate-800/40'
+                            : 'bg-white dark:bg-slate-900'
                         }`}
                       >
                         <div className="flex items-center gap-2.5">
@@ -733,29 +743,31 @@ export function ExpensesTab({
                             checked={isChecked}
                             disabled={lockedOut}
                             onChange={() => toggleMemberSplit(m.id)}
-                            className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 disabled:opacity-40"
+                            className="h-4 w-4 rounded border-slate-300 text-[#FF5A5F] focus:ring-[#FF5A5F] disabled:opacity-40"
                           />
                           <div>
                             <div className="flex flex-wrap items-center gap-1.5">
                               <span
                                 className={`text-xs font-semibold ${
-                                  lockedOut ? 'text-slate-400' : 'text-slate-800'
+                                  lockedOut
+                                    ? 'text-slate-400'
+                                    : 'text-slate-800 dark:text-slate-200'
                                 }`}
                               >
                                 {m.name}
                               </span>
                               {m.id === paidById && (
-                                <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                                <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
                                   Payer (own share deducted)
                                 </span>
                               )}
                               {elig.reason === 'late_joiner' && (
-                                <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700">
+                                <span className="rounded bg-orange-50 px-1.5 py-0.5 text-[10px] font-semibold text-orange-700 dark:bg-orange-950/60 dark:text-orange-300">
                                   Joined {new Date(m.joined_at).toLocaleDateString()} — excluded
                                 </span>
                               )}
                               {elig.reason === 'left_early' && (
-                                <span className="rounded bg-rose-50 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700">
+                                <span className="rounded bg-rose-50 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
                                   Left {m.left_at ? new Date(m.left_at).toLocaleDateString() : ''} —
                                   excluded
                                 </span>
@@ -768,7 +780,7 @@ export function ExpensesTab({
                                   <button
                                     type="button"
                                     onClick={() => toggleAdminOverride(m.id)}
-                                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:underline"
+                                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#FF5A5F] hover:underline"
                                   >
                                     <ShieldAlert className="h-3 w-3" />
                                     {isOverridden
@@ -786,7 +798,7 @@ export function ExpensesTab({
                         </div>
 
                         {splitType === 'equal' ? (
-                          <span className="font-mono text-xs font-semibold text-slate-700 tabular-nums">
+                          <span className="font-mono text-xs font-semibold text-slate-700 tabular-nums dark:text-slate-300">
                             {isChecked && equalPreview[m.id] !== undefined
                               ? formatMoney(equalPreview[m.id], trip.base_currency)
                               : '—'}
@@ -807,7 +819,7 @@ export function ExpensesTab({
                                 }))
                               }
                               placeholder="0.00"
-                              className="w-24 rounded-lg border border-slate-300 px-2 py-1 text-right font-mono text-xs font-semibold text-slate-900 outline-none focus:border-blue-500 disabled:bg-slate-100"
+                              className="w-24 rounded-lg border border-slate-300 bg-white px-2 py-1 text-right font-mono text-xs font-semibold text-slate-900 outline-none focus:border-[#FF5A5F] disabled:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:disabled:bg-slate-800/40"
                             />
                           </div>
                         )}
@@ -820,8 +832,8 @@ export function ExpensesTab({
                   <div
                     className={`mt-2 flex items-center justify-between rounded-xl px-3 py-1.5 text-xs font-semibold ${
                       exactValidation.valid
-                        ? 'bg-emerald-50 text-emerald-700'
-                        : 'bg-amber-50 text-amber-800'
+                        ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                        : 'bg-orange-50 text-orange-800 dark:bg-orange-950/60 dark:text-orange-300'
                     }`}
                   >
                     <span>
@@ -841,13 +853,15 @@ export function ExpensesTab({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Notes</label>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Notes
+                </label>
                 <input
                   type="text"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Optional receipt ref or context..."
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs text-slate-900 outline-none focus:border-blue-500"
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
               </div>
 
@@ -855,14 +869,14 @@ export function ExpensesTab({
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-xl bg-blue-600 px-5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50"
+                  className="rounded-xl bg-[#FF5A5F] px-5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#e14b50] disabled:opacity-50"
                 >
                   {saving ? 'Saving...' : editingExpense ? 'Update Expense' : 'Save Expense'}
                 </button>

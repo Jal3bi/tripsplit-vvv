@@ -2,6 +2,14 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --chart-navy: #181C62;
+}
+
+.dark {
+  --chart-navy: #6366F1;
+}
+
 @layer utilities {
   .tabular-nums {
     font-variant-numeric: tabular-nums;

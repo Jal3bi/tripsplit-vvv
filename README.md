@@ -47,9 +47,9 @@
 - Live running net balance per member (`Paid`, `Consumed Share`, `Net Balance`).
 - When the Admin closes the trip:
   - **Total Trip Cost** & **Per-Person Average Spend**
-  - **Category-Wise Breakdown** (SVG Donut Chart + horizontal progress bars)
-  - **Day-Wise Spending Trend** (Daily bar chart + cumulative total)
-  - **Paid vs. Actually Consumed** visual audit table
+  - **Category-Wise Breakdown** (Donut ring chart + category legend with amounts & percentages)
+  - **Day-Wise Spending Trend** (Daily spend bars + smooth trend curve across every trip day)
+  - **Paid vs. Consumed by Member** (Grouped vertical bar chart + net balance audit table)
   - **Minimised Settlement Plan** (exact who-pays-whom transfers)
 
 ---
@@ -58,8 +58,9 @@
 
 1. **Interactive Route Map (Leaflet + OpenStreetMap)**: Plots numbered stop pins, color-coded travel-mode polylines (dashed for flights/walking), click-to-inspect popups, and Haversine estimated distances & travel durations per leg.
 2. **Smart Destination Guide**: Curated *Places to Visit*, *Local Food Picks*, and *Suggested Stay Duration* for each stop (with OpenStreetMap Nominatim coordinate lookup and graceful offline fallback).
-3. **Real-Time Sync + "Acting As" Multi-Role Switcher**: Test multi-user collaboration seamlessly across tabs or switch member roles directly in the workspace header.
-4. **Settlement Export Suite & UPI Deep Links**:
+3. **Real-Time Sync + "Acting As" Multi-Role Switcher + Live Activity Log**: Test multi-user collaboration seamlessly across tabs, switch member roles directly in the header, and review a chronological **Live Activity Log** of trip events.
+4. **Dark Mode / Light Mode Toggle**: Persistent theme switcher in the navbar across all pages, modals, and SVG charts.
+5. **Settlement Export Suite & UPI Deep Links**:
    - **Mark as Paid** persisted settlement tracking
    - **One-Tap UPI Payment Links** (`upi://pay?...`) for INR settlements
    - **Export CSV** (full expense + split + settlement ledger)

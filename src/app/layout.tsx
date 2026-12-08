@@ -1,11 +1,20 @@
 import type { Metadata } from 'next';
+import { ThemeProvider } from '@/components/ThemeProvider';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'TripSplit — Collaborative Group Trip Planner & Smart Settlement',
+  title: 'tripsplit — Collaborative Group Trip Planner & Smart Settlement',
   description:
     'Plan multi-stop trips together, track shared expenses with late-joiner & early-leaver rules, and settle debts with minimal transactions.',
 };
+
+const themeInitScript = `
+  try {
+    var t = localStorage.getItem('tripsplit_theme');
+    var dark = t === 'dark' || (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    if (dark) document.documentElement.classList.add('dark');
+  } catch (e) {}
+`;
 
 export default function RootLayout({
   children,
@@ -13,8 +22,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
@@ -22,8 +32,8 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className="min-h-screen bg-slate-50 font-sans text-slate-900 antialiased selection:bg-blue-100 selection:text-blue-900">
-        {children}
+      <body className="min-h-screen bg-slate-50 font-sans text-slate-900 antialiased transition-colors selection:bg-rose-100 selection:text-[#1A2340] dark:bg-slate-950 dark:text-slate-100 dark:selection:bg-rose-900/40 dark:selection:text-white">
+        <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>
   );

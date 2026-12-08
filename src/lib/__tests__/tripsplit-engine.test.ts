@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   analyzeTrip,
+  buildActivityLog,
   checkMemberEligibility,
   computeEqualSplitCents,
   computeFractionalOrderIndex,
@@ -150,5 +151,21 @@ describe('TripSplit Deterministic Engine', () => {
 
     // Minimal settlement: Karan -> Aman 2900, Riya -> Aman 1700, Neha -> Aman 300
     expect(analysis.simplifiedTransfers.length).toBe(3);
+
+    // Day-wise trend spans all 6 trip days (Dec 01 - Dec 06) including zero-spend days
+    expect(analysis.dayWiseTrend.length).toBe(6);
+
+    // Activity log includes trip creation, Neha joining on Day 4, and all 3 expenses
+    const log = buildActivityLog(
+      bundle.trip,
+      bundle.members,
+      bundle.stops,
+      bundle.expenses,
+      bundle.settlements
+    );
+    expect(log.some((entry) => entry.message.includes('Neha joined the trip on Day 4'))).toBe(
+      true
+    );
+    expect(log.some((entry) => entry.message.includes('Jaipur Hotel Booking'))).toBe(true);
   });
 });

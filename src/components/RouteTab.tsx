@@ -191,12 +191,12 @@ export function RouteTab({
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
       {/* Left Column: Multi-Stop Timeline */}
       <div className="space-y-4 lg:col-span-7">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <div>
-            <h2 className="text-base font-bold text-slate-900">
+            <h2 className="text-base font-bold text-slate-900 dark:text-white">
               Multi-Stop Route &amp; Travel Modes
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               {sortedStops.length} stops
               {totalDistanceKm > 0 ? ` · ~${totalDistanceKm.toLocaleString()} km total` : ''} ·
               Click between stops to insert mid-route
@@ -207,7 +207,7 @@ export function RouteTab({
               <button
                 type="button"
                 onClick={() => openAddModal({ atStart: true })}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               >
                 <Plus className="h-3.5 w-3.5" /> Start
               </button>
@@ -218,7 +218,7 @@ export function RouteTab({
                     afterStopId: sortedStops[sortedStops.length - 1]?.id ?? null,
                   })
                 }
-                className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#FF5A5F] px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#e14b50]"
               >
                 <Plus className="h-3.5 w-3.5" /> Add Stop
               </button>
@@ -227,17 +227,19 @@ export function RouteTab({
         </div>
 
         {sortedStops.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center dark:border-slate-700 dark:bg-slate-900">
             <Compass className="mx-auto mb-3 h-9 w-9 text-slate-400" />
-            <h3 className="text-sm font-semibold text-slate-800">No stops planned yet</h3>
-            <p className="mt-1 text-xs text-slate-500">
+            <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+              No stops planned yet
+            </h3>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
               Add your origin, intermediate stops, and final destination.
             </p>
             {!isClosed && (
               <button
                 type="button"
                 onClick={() => openAddModal({})}
-                className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+                className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[#FF5A5F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#e14b50]"
               >
                 <Plus className="h-4 w-4" /> Add First Stop
               </button>
@@ -259,10 +261,10 @@ export function RouteTab({
                   {/* Stop Card */}
                   <div
                     onClick={() => setSelectedStopId(stop.id)}
-                    className={`group cursor-pointer rounded-2xl border bg-white p-4 transition ${
+                    className={`group cursor-pointer rounded-2xl border bg-white p-4 transition dark:bg-slate-900 ${
                       isSelected
-                        ? 'border-blue-400 ring-2 ring-blue-100'
-                        : 'border-slate-200 hover:border-slate-300'
+                        ? 'border-[#FF5A5F] ring-2 ring-rose-100 dark:ring-rose-950/60'
+                        : 'border-slate-200 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-3">
@@ -272,30 +274,30 @@ export function RouteTab({
                             isFirst
                               ? 'bg-emerald-600'
                               : isLast
-                                ? 'bg-violet-600'
-                                : 'bg-blue-600'
+                                ? 'bg-[#FF5A5F]'
+                                : 'bg-[#1A2340] dark:bg-indigo-600'
                           }`}
                         >
                           {idx + 1}
                         </div>
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="text-sm font-bold text-slate-900 sm:text-base">
+                            <h3 className="text-sm font-bold text-slate-900 sm:text-base dark:text-white">
                               {stop.name}
                             </h3>
                             <span
                               className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
                                 isFirst
-                                  ? 'bg-emerald-50 text-emerald-700'
+                                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
                                   : isLast
-                                    ? 'bg-violet-50 text-violet-700'
-                                    : 'bg-blue-50 text-blue-700'
+                                    ? 'bg-rose-50 text-[#FF5A5F] dark:bg-rose-950/60 dark:text-rose-300'
+                                    : 'bg-indigo-50 text-[#1A2340] dark:bg-indigo-950/60 dark:text-indigo-300'
                               }`}
                             >
                               {isFirst ? 'Origin' : isLast ? 'Destination' : `Stop ${idx}`}
                             </span>
                             {stop.duration_hours ? (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                                 <Clock className="h-3 w-3" />
                                 Stay {formatDurationHours(stop.duration_hours)}
                               </span>
@@ -303,11 +305,11 @@ export function RouteTab({
                           </div>
 
                           {(stop.arrival_at || stop.departure_at) && (
-                            <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+                            <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
                               {stop.arrival_at && (
                                 <span>
                                   Arr:{' '}
-                                  <strong className="font-medium text-slate-700">
+                                  <strong className="font-medium text-slate-700 dark:text-slate-300">
                                     {new Date(stop.arrival_at).toLocaleString(undefined, {
                                       month: 'short',
                                       day: 'numeric',
@@ -320,7 +322,7 @@ export function RouteTab({
                               {stop.departure_at && (
                                 <span>
                                   Dep:{' '}
-                                  <strong className="font-medium text-slate-700">
+                                  <strong className="font-medium text-slate-700 dark:text-slate-300">
                                     {new Date(stop.departure_at).toLocaleString(undefined, {
                                       month: 'short',
                                       day: 'numeric',
@@ -334,7 +336,7 @@ export function RouteTab({
                           )}
 
                           {stop.notes && (
-                            <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                            <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
                               {stop.notes}
                             </p>
                           )}
@@ -351,7 +353,7 @@ export function RouteTab({
                             title="Move up"
                             disabled={isFirst}
                             onClick={() => moveStop(idx, -1)}
-                            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30"
+                            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30 dark:hover:bg-slate-800 dark:hover:text-slate-200"
                           >
                             <ArrowUp className="h-3.5 w-3.5" />
                           </button>
@@ -360,7 +362,7 @@ export function RouteTab({
                             title="Move down"
                             disabled={isLast}
                             onClick={() => moveStop(idx, 1)}
-                            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30"
+                            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30 dark:hover:bg-slate-800 dark:hover:text-slate-200"
                           >
                             <ArrowDown className="h-3.5 w-3.5" />
                           </button>
@@ -368,7 +370,7 @@ export function RouteTab({
                             type="button"
                             title="Edit stop"
                             onClick={() => openEditModal(stop)}
-                            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-blue-50 hover:text-blue-600"
+                            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-[#FF5A5F] dark:hover:bg-rose-950/60"
                           >
                             <Edit3 className="h-3.5 w-3.5" />
                           </button>
@@ -377,7 +379,7 @@ export function RouteTab({
                               type="button"
                               title="Remove stop"
                               onClick={() => onDeleteStop(stop.id)}
-                              className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
+                              className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/60"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -389,16 +391,16 @@ export function RouteTab({
 
                   {/* Connector & Travel Mode Selector between consecutive stops */}
                   {nextStop && (
-                    <div className="relative ml-7 flex flex-wrap items-center justify-between gap-2 border-l-2 border-dashed border-slate-300 py-1.5 pl-5">
+                    <div className="relative ml-7 flex flex-wrap items-center justify-between gap-2 border-l-2 border-dashed border-slate-300 py-1.5 pl-5 dark:border-slate-700">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2 py-1 text-xs font-medium text-slate-700">
+                        <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2 py-1 text-xs font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-200">
                           <TravelModeIcon
                             mode={
                               stop.travel_mode_to_next === 'none'
                                 ? 'car'
                                 : stop.travel_mode_to_next
                             }
-                            className="h-3.5 w-3.5 text-blue-600"
+                            className="h-3.5 w-3.5 text-[#FF5A5F]"
                           />
                           <select
                             aria-label={`Travel mode from ${stop.name} to ${nextStop.name}`}
@@ -411,10 +413,10 @@ export function RouteTab({
                             onChange={(e) =>
                               onChangeLegMode(stop.id, e.target.value as TravelMode)
                             }
-                            className="bg-transparent text-xs font-semibold text-slate-800 outline-none disabled:cursor-not-allowed"
+                            className="bg-transparent text-xs font-semibold text-slate-800 outline-none disabled:cursor-not-allowed dark:text-slate-100"
                           >
                             {TRAVEL_MODES.map((m) => (
-                              <option key={m} value={m}>
+                              <option key={m} value={m} className="dark:bg-slate-800">
                                 {TRAVEL_MODE_META[m].label}
                               </option>
                             ))}
@@ -422,7 +424,7 @@ export function RouteTab({
                         </span>
 
                         {legEst && legEst.distanceKm !== null && (
-                          <span className="text-[11px] font-medium text-slate-500">
+                          <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
                             ~{legEst.distanceKm} km · {legEst.durationLabel}
                           </span>
                         )}
@@ -432,7 +434,7 @@ export function RouteTab({
                         <button
                           type="button"
                           onClick={() => openAddModal({ afterStopId: stop.id })}
-                          className="inline-flex items-center gap-1 rounded-full border border-dashed border-blue-300 bg-blue-50/60 px-2.5 py-1 text-[11px] font-semibold text-blue-700 transition hover:bg-blue-100"
+                          className="inline-flex items-center gap-1 rounded-full border border-dashed border-rose-300 bg-rose-50/70 px-2.5 py-1 text-[11px] font-semibold text-[#FF5A5F] transition hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/70"
                         >
                           <Plus className="h-3 w-3" /> Insert stop between {stop.name} &amp;{' '}
                           {nextStop.name}
@@ -456,24 +458,26 @@ export function RouteTab({
         />
 
         {activeGuideStop && (
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">
+                <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#FF821C] dark:bg-orange-950/50 dark:text-orange-300">
                   <Sparkles className="h-3 w-3" /> Smart Stop Guide
                 </span>
-                <h3 className="mt-1.5 text-base font-bold text-slate-900">
+                <h3 className="mt-1.5 text-base font-bold text-slate-900 dark:text-white">
                   {activeGuideStop.name}
                 </h3>
                 {activeGuidePlace ? (
-                  <p className="mt-0.5 text-xs text-slate-500">{activeGuidePlace.tagline}</p>
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                    {activeGuidePlace.tagline}
+                  </p>
                 ) : (
-                  <p className="mt-0.5 text-xs text-slate-500">
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                     Explore local highlights and plan stay durations for {activeGuideStop.name}.
                   </p>
                 )}
               </div>
-              <MapPin className="h-5 w-5 shrink-0 text-blue-600" />
+              <MapPin className="h-5 w-5 shrink-0 text-[#FF5A5F]" />
             </div>
 
             {activeGuidePlace ? (
@@ -486,7 +490,7 @@ export function RouteTab({
                     {activeGuidePlace.placesToVisit.map((place) => (
                       <span
                         key={place}
-                        className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700"
+                        className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                       >
                         {place}
                       </span>
@@ -502,7 +506,7 @@ export function RouteTab({
                     {activeGuidePlace.localFood.map((food) => (
                       <span
                         key={food}
-                        className="rounded-lg border border-amber-200/80 bg-amber-50/70 px-2.5 py-1 text-xs font-medium text-amber-900"
+                        className="rounded-lg border border-orange-200/80 bg-orange-50/70 px-2.5 py-1 text-xs font-medium text-orange-900 dark:border-orange-900/70 dark:bg-orange-950/40 dark:text-orange-200"
                       >
                         {food}
                       </span>
@@ -510,15 +514,15 @@ export function RouteTab({
                   </div>
                 </div>
 
-                <div className="rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600">
+                <div className="rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                   Suggested stay:{' '}
-                  <strong className="font-semibold text-slate-900">
+                  <strong className="font-semibold text-slate-900 dark:text-white">
                     {formatDurationHours(activeGuidePlace.recommendedStayHours)}
                   </strong>
                 </div>
               </div>
             ) : (
-              <p className="mt-3 rounded-xl bg-slate-50 p-3 text-xs text-slate-500">
+              <p className="mt-3 rounded-xl bg-slate-50 p-3 text-xs text-slate-500 dark:bg-slate-800 dark:text-slate-400">
                 Curated local recommendations are bundled for major destinations (e.g., Delhi,
                 Jaipur, Ajmer, Pushkar, Udaipur, Goa, Manali, Varanasi, Kochi, Mumbai, Paris,
                 Tokyo). Your custom stop notes and coordinates are preserved cleanly.
@@ -530,9 +534,9 @@ export function RouteTab({
 
       {/* Add / Edit Stop Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
-            <h3 className="text-lg font-bold text-slate-900">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white">
               {editingStop
                 ? `Edit Stop: ${editingStop.name}`
                 : insertAtStart
@@ -543,19 +547,19 @@ export function RouteTab({
                       }`
                     : 'Add New Stop'}
             </h3>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
               Updates sync automatically for all trip members.
             </p>
 
             <form onSubmit={handleSubmit} className="mt-4 space-y-4">
               {errorMsg && (
-                <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-300">
                   {errorMsg}
                 </div>
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Stop / City Name *
                 </label>
                 <input
@@ -564,13 +568,13 @@ export function RouteTab({
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Ajmer, Pushkar, Manali..."
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Planned Arrival
                   </label>
                   <input
@@ -580,11 +584,11 @@ export function RouteTab({
                       setArrivalLocal(e.target.value);
                       autoComputeDuration(e.target.value, departureLocal);
                     }}
-                    className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900 outline-none focus:border-blue-500"
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Planned Departure
                   </label>
                   <input
@@ -594,14 +598,14 @@ export function RouteTab({
                       setDepartureLocal(e.target.value);
                       autoComputeDuration(arrivalLocal, e.target.value);
                     }}
-                    className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900 outline-none focus:border-blue-500"
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Duration of Stay (hours)
                   </label>
                   <input
@@ -611,18 +615,18 @@ export function RouteTab({
                     value={durationHours}
                     onChange={(e) => setDurationHours(e.target.value)}
                     placeholder="Auto-calculated or enter hours"
-                    className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500"
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Travel Mode to Next Stop
                   </label>
                   <select
                     value={travelMode === 'none' ? 'car' : travelMode}
                     onChange={(e) => setTravelMode(e.target.value as TravelMode)}
-                    className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500"
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   >
                     {TRAVEL_MODES.map((m) => (
                       <option key={m} value={m}>
@@ -634,13 +638,15 @@ export function RouteTab({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Notes</label>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Notes
+                </label>
                 <textarea
                   rows={2}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Hotel check-in info, train number, sightseeing ideas..."
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-blue-500"
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
               </div>
 
@@ -648,14 +654,14 @@ export function RouteTab({
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-xl bg-blue-600 px-5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50"
+                  className="rounded-xl bg-[#FF5A5F] px-5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#e14b50] disabled:opacity-50"
                 >
                   {saving ? 'Saving...' : editingStop ? 'Save Changes' : 'Add Stop'}
                 </button>

@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 const config = {
+  darkMode: 'class',
   content: [
     './src/pages/**/*.{js,ts,jsx,tsx,mdx}',
     './src/components/**/*.{js,ts,jsx,tsx,mdx}',
@@ -13,11 +14,11 @@ const config = {
       },
       colors: {
         brand: {
-          50: '#eff6ff',
-          100: '#dbeafe',
-          500: '#3b82f6',
-          600: '#2563eb',
-          700: '#1d4ed8',
+          navy: '#1A2340',
+          'navy-deep': '#181C62',
+          coral: '#FF5A5F',
+          orange: '#FF821C',
+          sky: '#1EA7FD',
         },
       },
     },

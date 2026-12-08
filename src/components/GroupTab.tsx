@@ -54,14 +54,12 @@ export function GroupTab({
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
 
-  // Add / Join member form
   const [newName, setNewName] = useState('');
   const [newUpi, setNewUpi] = useState('');
   const [joinLocal, setJoinLocal] = useState(toDatetimeLocal(new Date().toISOString()));
   const [adding, setAdding] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  // Mark Left modal
   const [leavingMember, setLeavingMember] = useState<Member | null>(null);
   const [leaveLocal, setLeaveLocal] = useState(toDatetimeLocal(new Date().toISOString()));
 
@@ -123,20 +121,20 @@ export function GroupTab({
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
       {/* Left: Member Roster & Role / Lifecycle Controls */}
       <div className="space-y-4 lg:col-span-7">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-bold text-slate-900">
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">
                 Trip Members ({members.length})
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Join &amp; exit timestamps govern default expense splitting. Click &ldquo;Act as&rdquo;
                 to test permissions from any member&apos;s perspective.
               </p>
             </div>
           </div>
 
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {members.map((m) => {
               const isActing = actingMember?.id === m.id;
               return (
@@ -153,36 +151,38 @@ export function GroupTab({
                     </div>
                     <div>
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-sm font-bold text-slate-900">{m.name}</span>
+                        <span className="text-sm font-bold text-slate-900 dark:text-white">
+                          {m.name}
+                        </span>
                         {m.role === 'admin' ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700">
-                            <Crown className="h-3 w-3" /> Trip Admin
+                          <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-[#1A2340] dark:bg-indigo-950/70 dark:text-indigo-300">
+                            <Crown className="h-3 w-3 text-[#FF821C]" /> Trip Admin
                           </span>
                         ) : (
-                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                             Member
                           </span>
                         )}
                         {m.status === 'left' ? (
-                          <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700">
+                          <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
                             Left Trip
                           </span>
                         ) : (
-                          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
                             Active
                           </span>
                         )}
                         {isActing && (
-                          <span className="rounded-full bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-white">
+                          <span className="rounded-full bg-[#1A2340] px-2 py-0.5 text-[10px] font-semibold text-white dark:bg-[#FF5A5F]">
                             You
                           </span>
                         )}
                       </div>
 
-                      <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-slate-500">
+                      <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">
                         <span>
                           Joined:{' '}
-                          <strong className="font-medium text-slate-700">
+                          <strong className="font-medium text-slate-700 dark:text-slate-300">
                             {new Date(m.joined_at).toLocaleString(undefined, {
                               month: 'short',
                               day: 'numeric',
@@ -194,7 +194,7 @@ export function GroupTab({
                         {m.left_at && (
                           <span>
                             Left:{' '}
-                            <strong className="font-medium text-rose-700">
+                            <strong className="font-medium text-rose-600 dark:text-rose-400">
                               {new Date(m.left_at).toLocaleString(undefined, {
                                 month: 'short',
                                 day: 'numeric',
@@ -205,7 +205,7 @@ export function GroupTab({
                           </span>
                         )}
                         {m.upi_id && (
-                          <span className="font-mono text-[11px] text-slate-500">
+                          <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
                             UPI: {m.upi_id}
                           </span>
                         )}
@@ -218,7 +218,7 @@ export function GroupTab({
                       <button
                         type="button"
                         onClick={() => onSelectActingMember(m.id)}
-                        className="rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                        className="rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
                       >
                         Act as {m.name}
                       </button>
@@ -236,7 +236,7 @@ export function GroupTab({
                                 role: m.role === 'admin' ? 'member' : 'admin',
                               })
                             }
-                            className="rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                            className="rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
                           >
                             {m.role === 'admin' ? 'Make Member' : 'Make Admin'}
                           </button>
@@ -249,7 +249,7 @@ export function GroupTab({
                               setLeavingMember(m);
                               setLeaveLocal(toDatetimeLocal(new Date().toISOString()));
                             }}
-                            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-100"
+                            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-300"
                           >
                             <UserMinus className="h-3 w-3" /> Mark Left
                           </button>
@@ -263,7 +263,7 @@ export function GroupTab({
                                 leftAtIso: null,
                               })
                             }
-                            className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100"
+                            className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-300"
                           >
                             <UserCheck className="h-3 w-3" /> Reactivate
                           </button>
@@ -280,31 +280,35 @@ export function GroupTab({
 
       {/* Right: Share Invite & Join Trip Mid-Way */}
       <div className="space-y-4 lg:col-span-5">
-        <div className="rounded-2xl border border-blue-200 bg-gradient-to-br from-blue-50 to-indigo-50/70 p-5 shadow-sm">
-          <div className="flex items-center gap-2 text-blue-900">
-            <Link2 className="h-4 w-4" />
+        <div className="rounded-2xl border border-[#1A2340]/15 bg-gradient-to-br from-[#1A2340] to-[#28345c] p-5 text-white shadow-sm">
+          <div className="flex items-center gap-2">
+            <Link2 className="h-4 w-4 text-[#FF5A5F]" />
             <h3 className="text-sm font-bold">Invite Collaborators</h3>
           </div>
-          <p className="mt-1 text-xs text-blue-800/80">
+          <p className="mt-1 text-xs text-slate-300">
             Anyone with this link or join code can open the shared trip and join mid-way.
           </p>
 
           <div className="mt-3 space-y-2">
-            <div className="flex items-center justify-between rounded-xl border border-blue-200 bg-white px-3.5 py-2.5">
+            <div className="flex items-center justify-between rounded-xl bg-white/10 px-3.5 py-2.5 backdrop-blur-sm">
               <div>
-                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-300">
                   Join Code
                 </div>
-                <div className="font-mono text-base font-extrabold tracking-widest text-slate-900">
+                <div className="font-mono text-base font-extrabold tracking-widest text-white">
                   {trip.join_code}
                 </div>
               </div>
               <button
                 type="button"
                 onClick={copyJoinCode}
-                className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+                className="inline-flex items-center gap-1 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-[#1A2340] hover:bg-slate-100"
               >
-                {copiedCode ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                {copiedCode ? (
+                  <Check className="h-3.5 w-3.5 text-emerald-600" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
                 {copiedCode ? 'Copied' : 'Copy Code'}
               </button>
             </div>
@@ -312,7 +316,7 @@ export function GroupTab({
             <button
               type="button"
               onClick={copyInviteLink}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#FF5A5F] px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#e14b50]"
             >
               {copiedLink ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
               {copiedLink ? 'Invite Link Copied!' : 'Copy Shareable Invite Link'}
@@ -321,25 +325,25 @@ export function GroupTab({
         </div>
 
         {!isClosed && (
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <div className="flex items-center gap-2 text-slate-900">
-              <UserPlus className="h-4 w-4 text-blue-600" />
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-center gap-2 text-slate-900 dark:text-white">
+              <UserPlus className="h-4 w-4 text-[#FF5A5F]" />
               <h3 className="text-sm font-bold">Add / Join Member Mid-Trip</h3>
             </div>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
               Records the exact join date/time so earlier expenses aren&apos;t charged to
               late joiners by default.
             </p>
 
             <form onSubmit={handleJoinSubmit} className="mt-3 space-y-3">
               {err && (
-                <div className="rounded-xl bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                <div className="rounded-xl bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
                   {err}
                 </div>
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Member Name *
                 </label>
                 <input
@@ -348,24 +352,24 @@ export function GroupTab({
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   placeholder="e.g. Priya, Kabir..."
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500"
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Join Date &amp; Time
                 </label>
                 <input
                   type="datetime-local"
                   value={joinLocal}
                   onChange={(e) => setJoinLocal(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900 outline-none focus:border-blue-500"
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   UPI ID (Optional, for quick settlements)
                 </label>
                 <input
@@ -373,14 +377,14 @@ export function GroupTab({
                   value={newUpi}
                   onChange={(e) => setNewUpi(e.target.value)}
                   placeholder="e.g. name@okaxis"
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900 outline-none focus:border-blue-500"
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={adding}
-                className="w-full rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50"
+                className="w-full rounded-xl bg-[#1A2340] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#26335c] disabled:opacity-50 dark:bg-[#FF5A5F] dark:hover:bg-[#e14b50]"
               >
                 {adding ? 'Adding Member...' : 'Add / Join Trip'}
               </button>
@@ -391,18 +395,18 @@ export function GroupTab({
 
       {/* Mark Member Left Modal */}
       {leavingMember && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
-            <h3 className="text-base font-bold text-slate-900">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
+            <h3 className="text-base font-bold text-slate-900 dark:text-white">
               Mark {leavingMember.name} as Left
             </h3>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
               {leavingMember.name} will remain in historical splits before this timestamp,
               but will automatically be excluded from expenses dated after leaving.
             </p>
             <form onSubmit={confirmMarkLeft} className="mt-4 space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Departure Date &amp; Time
                 </label>
                 <input
@@ -410,14 +414,14 @@ export function GroupTab({
                   required
                   value={leaveLocal}
                   onChange={(e) => setLeaveLocal(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-900 outline-none focus:border-blue-500"
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
               </div>
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setLeavingMember(null)}
-                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                 >
                   Cancel
                 </button>
