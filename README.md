@@ -59,16 +59,21 @@
 ## Extra Features Implemented
 
 1. **Interactive Route Map (Leaflet + OpenStreetMap)**: Plots numbered stop pins, color-coded travel-mode polylines (dashed for flights/walking), click-to-inspect popups, and Haversine estimated distances & travel durations per leg.
-2. **Smart Destination Guide**: Curated *Places to Visit*, *Local Food Picks*, and *Suggested Stay Duration* for each stop (with OpenStreetMap Nominatim coordinate lookup and graceful offline fallback).
-3. **Real-Time Sync + "Acting As" Multi-Role Switcher + Edit/Delete Audit Log**: Test multi-user collaboration seamlessly across tabs, switch member roles directly in the header, and review a persistent **Live Activity & Audit Log** tracking adds, edits, deletions, joins, and exits.
-4. **Dark Mode / Light Mode Toggle**: Persistent theme switcher in the navbar across all pages, modals, and SVG charts.
-5. **Offline PWA Support**: Installable Web App Manifest + Service Worker + local trip cache so travelers can still view trip routes, expenses, and balances with poor signal.
-6. **Settlement Export Suite & UPI Deep Links**:
-   - **Mark as Paid** persisted settlement tracking
-   - **One-Tap UPI Payment Links** (`upi://pay?...`) for INR settlements
-   - **Share via WhatsApp** (`wa.me`) & **Copy WhatsApp / Chat Text Summary**
-   - **Export CSV** (full expense + split + settlement ledger)
-   - **Print / Save PDF Report** (`@media print` layout)
+2. **Trip Carbon Footprint & Distance Tracker**: Estimates total distance (km), per-person & group CO₂ emissions (kg) from each leg's travel mode, and displays CO₂ saved compared to flying.
+3. **Stop-Level "Skip / Join" Toggles**: Members can mark themselves as skipping a specific stop (e.g., Pushkar), and stop-tagged expenses automatically exclude stop skippers.
+4. **Quick-Type Expense Bar (Deterministic Regex)**: Type `"Dinner 2400 Riya"` or `"Scooter 1200 Karan Pushkar"` to auto-parse title, amount, payer, category, and stop in 1 tap (zero AI touching money math).
+5. **Before vs. After Debt-Simplification Visualizer**: Side-by-side comparison of raw IOUs vs. simplified transfers with percentage reduction in UPI pings.
+6. **Auto-Calculated Trip Awards & Copy for WhatsApp**: Superlatives (*The Bank*, *Most Expensive Day*, *Fashionably Late VIP*, *Top Category*) plus one-click WhatsApp trip receipt & settlement summary.
+7. **Smart Destination Guide**: Curated *Places to Visit*, *Local Food Picks*, and *Suggested Stay Duration* for each stop (with OpenStreetMap Nominatim coordinate lookup and graceful offline fallback).
+8. **Real-Time Sync + PIN-Protected Seats + Edit/Delete Audit Log**: Live Supabase Realtime sync across collaborators, 4-digit member PIN protection, and a persistent **Live Activity & Audit Log** tracking adds, edits, deletions, joins, and exits.
+9. **Dark Mode / Light Mode Toggle**: Persistent theme switcher in the navbar across all pages, modals, and SVG charts.
+10. **Offline PWA Support**: Installable Web App Manifest + Service Worker + local trip cache so travelers can still view trip routes, expenses, and balances with poor signal.
+11. **Settlement Export Suite & UPI Deep Links**:
+    - **Mark as Paid** persisted settlement tracking
+    - **One-Tap UPI Payment Links** (`upi://pay?...`) for INR settlements
+    - **Share via WhatsApp** (`wa.me`) & **Copy for WhatsApp**
+    - **Export CSV** (full expense + split + settlement ledger)
+    - **Print / Save PDF Report** (`@media print` layout)
 
 ---
 

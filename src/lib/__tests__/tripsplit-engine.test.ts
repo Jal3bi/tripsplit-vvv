@@ -3,10 +3,13 @@ import {
   analyzeTrip,
   buildActivityLog,
   checkMemberEligibility,
+  computeCarbonFootprint,
   computeEqualSplitCents,
   computeFractionalOrderIndex,
   computePercentageSplitCents,
   computeSharesSplitCents,
+  computeTripAwards,
+  parseQuickExpenseInput,
   simplifyDebts,
   validateExactSplitCents,
 } from '../tripsplit-engine';
@@ -183,5 +186,64 @@ describe('TripSplit Deterministic Engine', () => {
     const shr = computeSharesSplitCents(10000, { a: 2, b: 1, c: 1 }, 'a');
     expect(shr.valid).toBe(true);
     expect(shr.splits).toEqual({ a: 5000, b: 2500, c: 2500 });
+  });
+
+  it('parses quick-type regex expense strings deterministically without AI', () => {
+    const bundle = buildRajasthanDemoBundle();
+    const riya = bundle.members.find((m) => m.name === 'Riya')!;
+    const karan = bundle.members.find((m) => m.name === 'Karan')!;
+    const pushkar = bundle.stops.find((s) => s.name === 'Pushkar')!;
+
+    const parsed1 = parseQuickExpenseInput(
+      'Dinner 2400 Riya',
+      bundle.members,
+      bundle.stops,
+      bundle.members[0].id
+    );
+    expect(parsed1).toEqual({
+      title: 'Dinner',
+      amountCents: 240000,
+      paidByMemberId: riya.id,
+      category: 'food',
+      stopId: null,
+    });
+
+    const parsed2 = parseQuickExpenseInput(
+      'Scooter 1200 Karan Pushkar',
+      bundle.members,
+      bundle.stops,
+      bundle.members[0].id
+    );
+    expect(parsed2).toEqual({
+      title: 'Scooter',
+      amountCents: 120000,
+      paidByMemberId: karan.id,
+      category: 'transport',
+      stopId: pushkar.id,
+    });
+  });
+
+  it('excludes stop skippers, computes trip awards, carbon footprint, and raw vs simplified IOUs', () => {
+    const bundle = buildRajasthanDemoBundle();
+    const neha = bundle.members.find((m) => m.name === 'Neha')!;
+    const pushkar = bundle.stops.find((s) => s.name === 'Pushkar')!;
+    pushkar.skipped_member_ids = [neha.id];
+
+    expect(
+      checkMemberEligibility(neha, '2026-12-04T11:00:00.000Z', pushkar)
+    ).toEqual({ eligible: false, reason: 'skipped_stop' });
+
+    const analysis = analyzeTrip(bundle.trip, bundle.members, bundle.expenses);
+    // Hotel (2 IOUs) + Dinner (2 IOUs) + Scooter (3 IOUs) = 7 raw IOUs -> 3 simplified transfers
+    expect(analysis.rawIouCount).toBe(7);
+    expect(analysis.simplifiedTransfers.length).toBe(3);
+
+    const awards = computeTripAwards(bundle.trip, bundle.members, analysis);
+    expect(awards.find((a) => a.id === 'bank')?.winner).toBe('Aman');
+    expect(awards.find((a) => a.id === 'late')?.winner).toBe('Neha');
+
+    const carbon = computeCarbonFootprint(bundle.stops, bundle.members.length);
+    expect(carbon.totalDistanceKm).toBeGreaterThan(500);
+    expect(carbon.savedVsFlightKg).toBeGreaterThan(0);
   });
 });

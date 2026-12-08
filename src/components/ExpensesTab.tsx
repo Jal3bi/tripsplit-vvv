@@ -10,12 +10,14 @@ import {
   Filter,
   Image as ImageIcon,
   Lock,
+  MapPin,
   Plus,
   Receipt,
   ShieldAlert,
   Trash2,
   Users,
   X,
+  Zap,
 } from 'lucide-react';
 import {
   CATEGORY_META,
@@ -27,6 +29,7 @@ import {
   computeSharesSplitCents,
   formatMoney,
   fromCents,
+  parseQuickExpenseInput,
   toCents,
   validateExactSplitCents,
 } from '@/lib/tripsplit-engine';
@@ -35,12 +38,14 @@ import type {
   ExpenseWithSplits,
   Member,
   SplitType,
+  Stop,
   Trip,
 } from '@/lib/types';
 
 interface ExpensesTabProps {
   trip: Trip;
   members: Member[];
+  stops: Stop[];
   expenses: ExpenseWithSplits[];
   actingMember: Member | null;
   onSaveExpense: (payload: {
@@ -54,6 +59,7 @@ interface ExpensesTabProps {
     isFixedAdvance: boolean;
     notes: string | null;
     receiptUrl: string | null;
+    stopId: string | null;
     previousTitle?: string;
     previousAmountCents?: number;
     splits: Array<{
@@ -118,6 +124,7 @@ async function compressReceiptImage(file: File): Promise<string> {
 export function ExpensesTab({
   trip,
   members,
+  stops,
   expenses,
   actingMember,
   onSaveExpense,
@@ -147,7 +154,12 @@ export function ExpensesTab({
   const [isFixedAdvance, setIsFixedAdvance] = useState(false);
   const [notes, setNotes] = useState('');
   const [receiptUrl, setReceiptUrl] = useState<string | null>(null);
+  const [selectedStopId, setSelectedStopId] = useState<string>('');
   const [compressingPhoto, setCompressingPhoto] = useState(false);
+
+  // Quick-Type deterministic regex bar
+  const [quickInput, setQuickInput] = useState('');
+  const [quickSaving, setQuickSaving] = useState(false);
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [overriddenIds, setOverriddenIds] = useState<string[]>([]);
@@ -160,6 +172,25 @@ export function ExpensesTab({
   const memberMap = useMemo(
     () => new Map(members.map((m) => [m.id, m])),
     [members]
+  );
+  const stopMap = useMemo(
+    () => new Map(stops.map((s) => [s.id, s])),
+    [stops]
+  );
+  const sortedStops = useMemo(
+    () => [...stops].sort((a, b) => a.order_index - b.order_index),
+    [stops]
+  );
+
+  const parsedQuick = useMemo(
+    () =>
+      parseQuickExpenseInput(
+        quickInput,
+        members,
+        sortedStops,
+        actingMember?.id ?? members[0]?.id ?? ''
+      ),
+    [quickInput, members, sortedStops, actingMember?.id]
   );
 
   const filteredExpenses = useMemo(() => {
@@ -178,16 +209,21 @@ export function ExpensesTab({
     return Number.isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
   }, [expenseDateLocal]);
 
+  const selectedStopObj = selectedStopId ? stopMap.get(selectedStopId) ?? null : null;
+
   const eligibilityByMember = useMemo(() => {
     const map = new Map<
       string,
-      { eligible: boolean; reason: 'active' | 'late_joiner' | 'left_early' }
+      {
+        eligible: boolean;
+        reason: 'active' | 'late_joiner' | 'left_early' | 'skipped_stop';
+      }
     >();
     for (const m of members) {
-      map.set(m.id, checkMemberEligibility(m, effectiveExpenseIso));
+      map.set(m.id, checkMemberEligibility(m, effectiveExpenseIso, selectedStopObj));
     }
     return map;
-  }, [members, effectiveExpenseIso]);
+  }, [members, effectiveExpenseIso, selectedStopObj]);
 
   function seedDefaultPercentagesAndShares(selIds: string[]) {
     const n = Math.max(1, selIds.length);
@@ -223,15 +259,88 @@ export function ExpensesTab({
     setIsFixedAdvance(presetFixed);
     setNotes('');
     setReceiptUrl(null);
+    setSelectedStopId('');
     setOverriddenIds([]);
     const eligible = members
-      .filter((m) => checkMemberEligibility(m, defaultDateIso).eligible)
+      .filter((m) => checkMemberEligibility(m, defaultDateIso, null).eligible)
       .map((m) => m.id);
     setSelectedIds(eligible);
     setExactInputs({});
     seedDefaultPercentagesAndShares(eligible);
     setErrorMsg(null);
     setModalOpen(true);
+  }
+
+  function openQuickCustomize() {
+    if (!parsedQuick) return;
+    const defaultDateIso =
+      trip.is_demo
+        ? '2026-12-04T18:00:00.000Z'
+        : new Date().toISOString();
+    const stopObj = parsedQuick.stopId ? stopMap.get(parsedQuick.stopId) ?? null : null;
+    setEditingExpense(null);
+    setTitle(parsedQuick.title);
+    setAmountInput(String(fromCents(parsedQuick.amountCents)));
+    setCategory(parsedQuick.category);
+    setExpenseDateLocal(toDatetimeLocal(defaultDateIso));
+    setPaidById(parsedQuick.paidByMemberId);
+    setSplitType('equal');
+    setIsFixedAdvance(false);
+    setNotes('');
+    setReceiptUrl(null);
+    setSelectedStopId(parsedQuick.stopId ?? '');
+    setOverriddenIds([]);
+    const eligible = members
+      .filter((m) => checkMemberEligibility(m, defaultDateIso, stopObj).eligible)
+      .map((m) => m.id);
+    setSelectedIds(eligible);
+    setExactInputs({});
+    seedDefaultPercentagesAndShares(eligible);
+    setErrorMsg(null);
+    setQuickInput('');
+    setModalOpen(true);
+  }
+
+  async function handleQuickSave(e: React.FormEvent) {
+    e.preventDefault();
+    if (!parsedQuick || isReadOnly) return;
+    const defaultDateIso =
+      trip.is_demo
+        ? '2026-12-04T18:00:00.000Z'
+        : new Date().toISOString();
+    const stopObj = parsedQuick.stopId ? stopMap.get(parsedQuick.stopId) ?? null : null;
+    const eligibleIds = members
+      .filter((m) => checkMemberEligibility(m, defaultDateIso, stopObj).eligible)
+      .map((m) => m.id);
+    const targetIds = eligibleIds.length > 0 ? eligibleIds : [parsedQuick.paidByMemberId];
+    const computed = computeEqualSplitCents(
+      parsedQuick.amountCents,
+      targetIds,
+      parsedQuick.paidByMemberId
+    );
+    setQuickSaving(true);
+    try {
+      await onSaveExpense({
+        title: parsedQuick.title,
+        amountCents: parsedQuick.amountCents,
+        category: parsedQuick.category,
+        expenseDateIso: defaultDateIso,
+        paidByMemberId: parsedQuick.paidByMemberId,
+        splitType: 'equal',
+        isFixedAdvance: false,
+        notes: null,
+        receiptUrl: null,
+        stopId: parsedQuick.stopId,
+        splits: targetIds.map((memberId) => ({
+          memberId,
+          amountCents: computed[memberId] ?? 0,
+          isExplicitOverride: false,
+        })),
+      });
+      setQuickInput('');
+    } finally {
+      setQuickSaving(false);
+    }
   }
 
   function openEditModal(exp: ExpenseWithSplits) {
@@ -245,6 +354,7 @@ export function ExpensesTab({
     setIsFixedAdvance(exp.is_fixed_advance);
     setNotes(exp.notes ?? '');
     setReceiptUrl(exp.receipt_url ?? null);
+    setSelectedStopId(exp.stop_id ?? '');
 
     const sel = exp.splits.filter((s) => s.amount_cents > 0).map((s) => s.member_id);
     const ovr = exp.splits
@@ -270,16 +380,11 @@ export function ExpensesTab({
     setModalOpen(true);
   }
 
-  function handleDateChange(nextLocal: string) {
-    setExpenseDateLocal(nextLocal);
-    if (!nextLocal) return;
-    const d = new Date(nextLocal);
-    if (Number.isNaN(d.getTime())) return;
-    const iso = d.toISOString();
-
+  function recomputeEligibilityFor(iso: string, stopIdVal: string) {
+    const stopObj = stopIdVal ? stopMap.get(stopIdVal) ?? null : null;
     const nextSelected: string[] = [];
     for (const m of members) {
-      const elig = checkMemberEligibility(m, iso);
+      const elig = checkMemberEligibility(m, iso, stopObj);
       if (elig.eligible) {
         nextSelected.push(m.id);
       } else if (overriddenIds.includes(m.id) && selectedIds.includes(m.id)) {
@@ -287,6 +392,19 @@ export function ExpensesTab({
       }
     }
     setSelectedIds(nextSelected);
+  }
+
+  function handleDateChange(nextLocal: string) {
+    setExpenseDateLocal(nextLocal);
+    if (!nextLocal) return;
+    const d = new Date(nextLocal);
+    if (Number.isNaN(d.getTime())) return;
+    recomputeEligibilityFor(d.toISOString(), selectedStopId);
+  }
+
+  function handleStopTagChange(nextStopId: string) {
+    setSelectedStopId(nextStopId);
+    recomputeEligibilityFor(effectiveExpenseIso, nextStopId);
   }
 
   function toggleMemberSplit(memberId: string) {
@@ -452,6 +570,7 @@ export function ExpensesTab({
         isFixedAdvance,
         notes: notes.trim() || null,
         receiptUrl,
+        stopId: selectedStopId || null,
         previousTitle: editingExpense?.title,
         previousAmountCents: editingExpense?.amount_cents,
         splits: finalSplits,
@@ -502,6 +621,75 @@ export function ExpensesTab({
           </span>
         )}
       </div>
+
+      {/* Quick-Type Expense Bar (100% deterministic regex parser, zero AI) */}
+      {!isReadOnly && (
+        <form
+          onSubmit={handleQuickSave}
+          className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900"
+        >
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="flex flex-1 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-800">
+              <Zap className="h-4 w-4 shrink-0 text-[#FF821C]" />
+              <input
+                type="text"
+                value={quickInput}
+                onChange={(e) => setQuickInput(e.target.value)}
+                placeholder='Quick-Type: e.g. "Dinner 2400 Riya" or "Scooter 1200 Karan Pushkar"'
+                className="w-full bg-transparent text-xs text-slate-900 outline-none placeholder:text-slate-400 dark:text-white"
+              />
+            </div>
+            {parsedQuick && (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={openQuickCustomize}
+                  className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                >
+                  Edit Split
+                </button>
+                <button
+                  type="submit"
+                  disabled={quickSaving}
+                  className="rounded-lg bg-[#1A2340] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#26335c] disabled:opacity-50 dark:bg-[#FF5A5F] dark:hover:bg-[#e14b50]"
+                >
+                  {quickSaving ? 'Adding...' : 'Quick Add'}
+                </button>
+              </div>
+            )}
+          </div>
+          {parsedQuick && (
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-slate-600 dark:text-slate-300">
+              <span className="font-semibold text-slate-900 dark:text-white">
+                Parsed:
+              </span>
+              <span>{parsedQuick.title}</span>
+              <span>·</span>
+              <span className="font-mono font-bold text-[#FF5A5F]">
+                {formatMoney(parsedQuick.amountCents, trip.base_currency)}
+              </span>
+              <span>·</span>
+              <span>
+                Paid by{' '}
+                <strong>
+                  {memberMap.get(parsedQuick.paidByMemberId)?.name ?? 'Member'}
+                </strong>
+              </span>
+              <span>·</span>
+              <span>{CATEGORY_META[parsedQuick.category].label}</span>
+              {parsedQuick.stopId && (
+                <>
+                  <span>·</span>
+                  <span className="inline-flex items-center gap-0.5 font-medium">
+                    <MapPin className="h-3 w-3 text-[#FF5A5F]" />
+                    {stopMap.get(parsedQuick.stopId)?.name}
+                  </span>
+                </>
+              )}
+            </div>
+          )}
+        </form>
+      )}
 
       {/* Category Filter Bar — wraps cleanly across all screen widths */}
       <div className="flex flex-wrap items-center gap-1.5">
@@ -598,6 +786,12 @@ export function ExpensesTab({
                       <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                         {splitLabel}
                       </span>
+                      {exp.stop_id && stopMap.get(exp.stop_id) && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                          <MapPin className="h-3 w-3 text-[#FF5A5F]" />
+                          {stopMap.get(exp.stop_id)?.name}
+                        </span>
+                      )}
                       {exp.receipt_url && (
                         <button
                           type="button"
@@ -677,7 +871,8 @@ export function ExpensesTab({
                         })}
 
                       {excludedMembers.map((ex) => {
-                        const elig = checkMemberEligibility(ex, exp.expense_date);
+                        const expStop = exp.stop_id ? stopMap.get(exp.stop_id) ?? null : null;
+                        const elig = checkMemberEligibility(ex, exp.expense_date, expStop);
                         return (
                           <span
                             key={ex.id}
@@ -687,7 +882,9 @@ export function ExpensesTab({
                                 ? 'Joined after this expense'
                                 : elig.reason === 'left_early'
                                   ? 'Left before this expense'
-                                  : 'Not included in this split'
+                                  : elig.reason === 'skipped_stop'
+                                    ? `Skipped ${expStop?.name ?? 'this stop'}`
+                                    : 'Not included in this split'
                             }
                           >
                             {ex.name}
@@ -861,23 +1058,46 @@ export function ExpensesTab({
                 </div>
               </div>
 
-              {/* Fixed Advance Cost Toggle */}
-              <label className="flex cursor-pointer items-center justify-between rounded-xl border border-orange-200 bg-orange-50/70 px-3.5 py-2.5 dark:border-orange-900/70 dark:bg-orange-950/30">
+              {/* Fixed Advance Cost + Optional Stop Tag */}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label className="flex cursor-pointer items-center justify-between rounded-xl border border-orange-200 bg-orange-50/70 px-3.5 py-2.5 dark:border-orange-900/70 dark:bg-orange-950/30">
+                  <div>
+                    <div className="text-xs font-bold text-orange-900 dark:text-orange-200">
+                      Fixed Advance Cost
+                    </div>
+                    <div className="text-[11px] text-orange-700 dark:text-orange-300">
+                      Pre-booked hotel, cab, or tickets
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={isFixedAdvance}
+                    onChange={(e) => setIsFixedAdvance(e.target.checked)}
+                    className="h-4 w-4 rounded border-orange-400 text-[#FF821C] focus:ring-[#FF821C]"
+                  />
+                </label>
+
                 <div>
-                  <div className="text-xs font-bold text-orange-900 dark:text-orange-200">
-                    Inherent / Fixed Advance Cost
-                  </div>
-                  <div className="text-[11px] text-orange-700 dark:text-orange-300">
-                    Pre-booked hotel, cab, rental, or tickets paid up front
-                  </div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Stop Tag (Excludes Skippers)
+                  </label>
+                  <select
+                    value={selectedStopId}
+                    onChange={(e) => handleStopTagChange(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  >
+                    <option value="">All Stops / General</option>
+                    {sortedStops.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                        {(s.skipped_member_ids?.length ?? 0) > 0
+                          ? ` (${s.skipped_member_ids!.length} skipping)`
+                          : ''}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-                <input
-                  type="checkbox"
-                  checked={isFixedAdvance}
-                  onChange={(e) => setIsFixedAdvance(e.target.checked)}
-                  className="h-4 w-4 rounded border-orange-400 text-[#FF821C] focus:ring-[#FF821C]"
-                />
-              </label>
+              </div>
 
               {/* Split Type Switcher: Equal | Exact | Percentage | Shares */}
               <div>
@@ -962,6 +1182,11 @@ export function ExpensesTab({
                                 <span className="rounded bg-rose-50 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
                                   Left {m.left_at ? new Date(m.left_at).toLocaleDateString() : ''} —
                                   excluded
+                                </span>
+                              )}
+                              {elig.reason === 'skipped_stop' && (
+                                <span className="rounded bg-orange-50 px-1.5 py-0.5 text-[10px] font-semibold text-orange-700 dark:bg-orange-950/60 dark:text-orange-300">
+                                  Skipped {selectedStopObj?.name ?? 'stop'} — excluded
                                 </span>
                               )}
                             </div>

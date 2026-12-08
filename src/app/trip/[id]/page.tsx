@@ -40,6 +40,7 @@ import {
   resetDemoTrip,
   setTripClosedStatus,
   subscribeToTripUpdates,
+  toggleMemberSkipStop,
   updateLegTravelMode,
   updateMemberStatus,
   upsertStop,
@@ -569,6 +570,8 @@ export default function TripWorkspacePage() {
         {activeTab === 'route' && (
           <RouteTab
             stops={stops}
+            members={members}
+            actingMember={actingMember}
             isClosed={trip.status === 'closed' || isReadOnlyGuest}
             onSaveStop={async (payload) => {
               await upsertStop({
@@ -589,6 +592,27 @@ export default function TripWorkspacePage() {
               showToast('Travel mode updated.');
               await loadBundle(true);
             }}
+            onToggleSkipStop={async (stop) => {
+              if (!actingMember) return;
+              const currentlySkipped = Boolean(
+                stop.skipped_member_ids?.includes(actingMember.id)
+              );
+              await toggleMemberSkipStop({
+                tripId: trip.id,
+                stopId: stop.id,
+                stopName: stop.name,
+                memberId: actingMember.id,
+                memberName: actingMember.name,
+                currentlySkipped,
+                existingSkippedIds: stop.skipped_member_ids ?? [],
+              });
+              showToast(
+                currentlySkipped
+                  ? `Rejoined ${stop.name}!`
+                  : `Marked skipping ${stop.name}.`
+              );
+              await loadBundle(true);
+            }}
             onReorderStops={async (orderedStopIds) => {
               await reorderStops({ tripId: trip.id, orderedStopIds });
               await loadBundle(true);
@@ -606,6 +630,7 @@ export default function TripWorkspacePage() {
           <ExpensesTab
             trip={trip}
             members={members}
+            stops={stops}
             expenses={expenses}
             actingMember={actingMember}
             onSaveExpense={async (payload) => {

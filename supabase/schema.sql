@@ -52,6 +52,7 @@ create table if not exists public.stops (
   notes text null,
   lat double precision null,
   lng double precision null,
+  skipped_member_ids text[] not null default '{}',
   version integer not null default 1,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -72,6 +73,7 @@ create table if not exists public.expenses (
   is_fixed_advance boolean not null default false,
   notes text null,
   receipt_url text null,
+  stop_id uuid null references public.stops(id) on delete set null,
   created_by_member_id uuid null references public.members(id) on delete set null,
   version integer not null default 1,
   created_at timestamptz not null default now(),

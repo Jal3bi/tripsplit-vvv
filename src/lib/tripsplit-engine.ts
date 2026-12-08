@@ -1,6 +1,7 @@
 import type {
   ActivityLogEntry,
   AuditLogRecord,
+  CarbonFootprintSummary,
   CategoryBreakdownItem,
   DaySpendingItem,
   ExpenseCategory,
@@ -13,6 +14,7 @@ import type {
   TravelMode,
   Trip,
   TripAnalysis,
+  TripAward,
 } from './types';
 
 export const CURRENCY_META: Record<
@@ -77,15 +79,15 @@ export const CATEGORY_META: Record<
 
 export const TRAVEL_MODE_META: Record<
   TravelMode,
-  { label: string; speedKmh: number; color: string }
+  { label: string; speedKmh: number; color: string; co2KgPerPassengerKm: number }
 > = {
-  car: { label: 'Car / Cab', speedKmh: 55, color: '#2563EB' },
-  bus: { label: 'Bus', speedKmh: 45, color: '#EA580C' },
-  train: { label: 'Train', speedKmh: 72, color: '#0D9488' },
-  flight: { label: 'Flight', speedKmh: 650, color: '#7C3AED' },
-  bike: { label: 'Bike / Two-Wheeler', speedKmh: 42, color: '#DB2777' },
-  walking: { label: 'Walking', speedKmh: 4.5, color: '#16A34A' },
-  none: { label: 'Destination', speedKmh: 0, color: '#64748B' },
+  car: { label: 'Car / Cab', speedKmh: 55, color: '#2563EB', co2KgPerPassengerKm: 0.12 },
+  bus: { label: 'Bus', speedKmh: 45, color: '#EA580C', co2KgPerPassengerKm: 0.089 },
+  train: { label: 'Train', speedKmh: 72, color: '#0D9488', co2KgPerPassengerKm: 0.035 },
+  flight: { label: 'Flight', speedKmh: 650, color: '#7C3AED', co2KgPerPassengerKm: 0.255 },
+  bike: { label: 'Bike / Two-Wheeler', speedKmh: 42, color: '#DB2777', co2KgPerPassengerKm: 0.065 },
+  walking: { label: 'Walking', speedKmh: 4.5, color: '#16A34A', co2KgPerPassengerKm: 0 },
+  none: { label: 'Destination', speedKmh: 0, color: '#64748B', co2KgPerPassengerKm: 0 },
 };
 
 export function toCents(amountMajor: number): number {
@@ -256,8 +258,12 @@ export function computeSharesSplitCents(
  */
 export function checkMemberEligibility(
   member: Member,
-  expenseDateIso: string
-): { eligible: boolean; reason: 'active' | 'late_joiner' | 'left_early' } {
+  expenseDateIso: string,
+  stop?: Stop | null
+): {
+  eligible: boolean;
+  reason: 'active' | 'late_joiner' | 'left_early' | 'skipped_stop';
+} {
   const expenseTs = new Date(expenseDateIso).getTime();
   const joinedTs = new Date(member.joined_at).getTime();
 
@@ -272,6 +278,10 @@ export function checkMemberEligibility(
     if (Number.isFinite(expenseTs) && Number.isFinite(leftTs) && expenseTs > leftTs) {
       return { eligible: false, reason: 'left_early' };
     }
+  }
+
+  if (stop?.skipped_member_ids?.includes(member.id)) {
+    return { eligible: false, reason: 'skipped_stop' };
   }
 
   return { eligible: true, reason: 'active' };
@@ -405,6 +415,8 @@ export function analyzeTrip(
 
   const dayTotals: Record<string, { cents: number; count: number }> = {};
   const rawPairDebts = new Set<string>();
+  const rawPairTotals = new Map<string, number>();
+  let rawIouCount = 0;
 
   for (const exp of expenses) {
     totalCostCents += exp.amount_cents;
@@ -435,7 +447,13 @@ export function analyzeTrip(
         if (sp.amount_cents > 0) {
           partCountMap[sp.member_id] += 1;
           if (sp.member_id !== exp.paid_by_member_id) {
-            rawPairDebts.add(`${sp.member_id}->${exp.paid_by_member_id}`);
+            rawIouCount += 1;
+            const pairKey = `${sp.member_id}|${exp.paid_by_member_id}`;
+            rawPairDebts.add(pairKey);
+            rawPairTotals.set(
+              pairKey,
+              (rawPairTotals.get(pairKey) ?? 0) + sp.amount_cents
+            );
           }
         }
       }
@@ -520,6 +538,12 @@ export function analyzeTrip(
   });
 
   const simplifiedTransfers = simplifyDebts(netBalanceMap);
+  const rawIouTransfers: SimplifiedTransfer[] = Array.from(rawPairTotals.entries()).map(
+    ([pairKey, amountCents]) => {
+      const [fromMemberId, toMemberId] = pairKey.split('|');
+      return { fromMemberId, toMemberId, amountCents };
+    }
+  );
 
   return {
     totalCostCents,
@@ -532,6 +556,8 @@ export function analyzeTrip(
     categoryBreakdown,
     dayWiseTrend,
     simplifiedTransfers,
+    rawIouTransfers,
+    rawIouCount,
     unoptimizedTransactionCount: rawPairDebts.size,
   };
 }
@@ -791,5 +817,308 @@ export function getMemberGreeting(
   return {
     headline: `Hello, ${firstName}!`,
     subline: "You're all squared up on balances so far.",
+  };
+}
+
+/**
+ * Computes auto-calculated Trip Awards / Superlatives for the closing & analysis view.
+ */
+export function computeTripAwards(
+  trip: Trip,
+  members: Member[],
+  analysis: TripAnalysis
+): TripAward[] {
+  const awards: TripAward[] = [];
+
+  // 1. The Bank (Highest Payer)
+  const topPayer = [...analysis.memberSummaries].sort(
+    (a, b) => b.paidCents - a.paidCents
+  )[0];
+  if (topPayer && topPayer.paidCents > 0) {
+    awards.push({
+      id: 'bank',
+      title: 'The Bank',
+      winner: topPayer.member.name,
+      detail: `Paid ${formatMoney(topPayer.paidCents, trip.base_currency)} upfront`,
+      icon: 'bank',
+    });
+  }
+
+  // 2. Most Expensive Day
+  const peakDay = [...analysis.dayWiseTrend].sort(
+    (a, b) => b.amountCents - a.amountCents
+  )[0];
+  if (peakDay && peakDay.amountCents > 0) {
+    awards.push({
+      id: 'peak',
+      title: 'Most Expensive Day',
+      winner: peakDay.dayLabel,
+      detail: `${formatMoney(peakDay.amountCents, trip.base_currency)} spent`,
+      icon: 'peak',
+    });
+  }
+
+  // 3. Fashionably Late VIP (latest joiner after Day 1, or Most Active Splitter)
+  const tripStartTs = new Date(`${trip.start_date}T00:00:00Z`).getTime();
+  const sortedByJoin = [...members].sort(
+    (a, b) => new Date(b.joined_at).getTime() - new Date(a.joined_at).getTime()
+  );
+  const latestJoiner = sortedByJoin[0];
+  if (latestJoiner) {
+    const diffDays =
+      Math.floor(
+        (new Date(latestJoiner.joined_at).getTime() - tripStartTs) /
+          (1000 * 60 * 60 * 24)
+      ) + 1;
+    if (diffDays > 1) {
+      awards.push({
+        id: 'late',
+        title: 'Fashionably Late VIP',
+        winner: latestJoiner.name,
+        detail: `Joined on Day ${diffDays}`,
+        icon: 'late',
+      });
+    } else {
+      const topConsumed = [...analysis.memberSummaries].sort(
+        (a, b) => b.participatedExpenseCount - a.participatedExpenseCount
+      )[0];
+      if (topConsumed) {
+        awards.push({
+          id: 'late',
+          title: 'Day-One Squad',
+          winner: topConsumed.member.name,
+          detail: `Joined ${topConsumed.participatedExpenseCount} splits`,
+          icon: 'late',
+        });
+      }
+    }
+  }
+
+  // 4. Top Category
+  const topCat = analysis.categoryBreakdown.find((c) => c.amountCents > 0);
+  if (topCat) {
+    awards.push({
+      id: 'category',
+      title: 'Top Category',
+      winner: topCat.label,
+      detail: `${Math.round(topCat.percentage)}% of trip spend`,
+      icon: 'category',
+    });
+  }
+
+  return awards;
+}
+
+/**
+ * Estimates total route distance and carbon footprint (kg CO₂ per person & total)
+ * using fixed emission constants per travel mode, plus CO₂ saved vs flying.
+ */
+export function computeCarbonFootprint(
+  stops: Stop[],
+  memberCount: number
+): CarbonFootprintSummary {
+  const sorted = [...stops].sort((a, b) => a.order_index - b.order_index);
+  let totalDistanceKm = 0;
+  let co2PerPersonKg = 0;
+  let flightBaselinePerPersonKg = 0;
+  let legCount = 0;
+
+  for (let i = 0; i < sorted.length - 1; i++) {
+    const from = sorted[i];
+    const to = sorted[i + 1];
+    const mode =
+      from.travel_mode_to_next === 'none' ? 'car' : from.travel_mode_to_next;
+    const est = estimateLegTravel(from, to, mode);
+    if (est.distanceKm && est.distanceKm > 0) {
+      legCount += 1;
+      totalDistanceKm += est.distanceKm;
+      const factor = TRAVEL_MODE_META[mode]?.co2KgPerPassengerKm ?? 0.1;
+      co2PerPersonKg += est.distanceKm * factor;
+      flightBaselinePerPersonKg +=
+        est.distanceKm * TRAVEL_MODE_META.flight.co2KgPerPassengerKm;
+    }
+  }
+
+  const groupSize = Math.max(1, memberCount);
+  const roundedPerPerson = Math.round(co2PerPersonKg * 10) / 10;
+  const roundedTotal = Math.round(co2PerPersonKg * groupSize * 10) / 10;
+  const roundedFlight = Math.round(flightBaselinePerPersonKg * groupSize * 10) / 10;
+  const savedVsFlightKg = Math.max(
+    0,
+    Math.round((roundedFlight - roundedTotal) * 10) / 10
+  );
+
+  return {
+    totalDistanceKm,
+    totalCo2Kg: roundedTotal,
+    co2PerPersonKg: roundedPerPerson,
+    flightBaselineCo2Kg: roundedFlight,
+    savedVsFlightKg,
+    legCount,
+  };
+}
+
+export interface ParsedQuickExpense {
+  title: string;
+  amountCents: number;
+  paidByMemberId: string;
+  category: ExpenseCategory;
+  stopId: string | null;
+}
+
+const CATEGORY_KEYWORDS: Array<{ category: ExpenseCategory; words: string[] }> = [
+  {
+    category: 'food',
+    words: [
+      'dinner',
+      'lunch',
+      'breakfast',
+      'food',
+      'meal',
+      'thali',
+      'chai',
+      'coffee',
+      'cafe',
+      'snack',
+      'snacks',
+      'pizza',
+      'biryani',
+      'drinks',
+      'bar',
+    ],
+  },
+  {
+    category: 'stay',
+    words: ['hotel', 'hostel', 'stay', 'room', 'airbnb', 'resort', 'haveli', 'lodge', 'camp'],
+  },
+  {
+    category: 'transport',
+    words: [
+      'cab',
+      'taxi',
+      'uber',
+      'ola',
+      'auto',
+      'scooter',
+      'bike',
+      'petrol',
+      'fuel',
+      'bus',
+      'train',
+      'flight',
+      'ticket',
+      'metro',
+      'toll',
+      'rental',
+    ],
+  },
+  {
+    category: 'activities',
+    words: [
+      'boat',
+      'safari',
+      'entry',
+      'fort',
+      'museum',
+      'palace',
+      'rafting',
+      'trek',
+      'guide',
+      'activity',
+      'ride',
+      'ropeway',
+    ],
+  },
+  {
+    category: 'shopping',
+    words: ['shop', 'shopping', 'souvenir', 'market', 'clothes', 'gift', 'bazaar'],
+  },
+];
+
+/**
+ * 100% deterministic regex parser for quick expense entry (e.g. "Dinner 2400 Riya").
+ * Never uses an LLM for money math.
+ */
+export function parseQuickExpenseInput(
+  rawInput: string,
+  members: Member[],
+  stops: Stop[],
+  defaultPayerId: string
+): ParsedQuickExpense | null {
+  const cleaned = rawInput.trim();
+  if (!cleaned) return null;
+
+  // Match first currency/number token like 2400, 1,200.50, ₹9000, $45
+  const amtMatch = cleaned.match(/(?:^|\s)[₹$€£¥]?\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?(?=\s|$)/);
+  if (!amtMatch) return null;
+
+  const wholePart = amtMatch[1].replace(/,/g, '');
+  const decPart = amtMatch[2] ?? '';
+  const numericAmount = Number(decPart ? `${wholePart}.${decPart}` : wholePart);
+  const amountCents = toCents(numericAmount);
+  if (amountCents <= 0) return null;
+
+  // Strip the matched amount token from text to parse payer, stop, and title
+  let remainder = cleaned.replace(amtMatch[0], ' ').replace(/\s+/g, ' ').trim();
+
+  // Detect payer by matching member names (longest first)
+  let paidByMemberId = defaultPayerId;
+  const membersByLen = [...members].sort((a, b) => b.name.length - a.name.length);
+  for (const m of membersByLen) {
+    const first = m.name.split(' ')[0];
+    const escapedFull = m.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const escapedFirst = first.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const nameRegex = new RegExp(
+      `(?:^|\\s)(?:by\\s+)?(?:${escapedFull}|${escapedFirst})(?=\\s|$)`,
+      'i'
+    );
+    if (nameRegex.test(remainder)) {
+      paidByMemberId = m.id;
+      remainder = remainder.replace(nameRegex, ' ').replace(/\s+/g, ' ').trim();
+      break;
+    }
+  }
+
+  // Detect optional stop name
+  let stopId: string | null = null;
+  for (const s of stops) {
+    const escapedStop = s.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const stopRegex = new RegExp(`(?:^|\\s)(?:at|in)\\s+${escapedStop}(?=\\s|$)`, 'i');
+    if (stopRegex.test(remainder)) {
+      stopId = s.id;
+      remainder = remainder.replace(stopRegex, ' ').replace(/\s+/g, ' ').trim();
+      break;
+    }
+    const bareStopRegex = new RegExp(`(?:^|\\s)${escapedStop}(?=\\s|$)`, 'i');
+    if (bareStopRegex.test(remainder)) {
+      stopId = s.id;
+      // Keep stop name in title if removing it would leave title empty
+      const withoutStop = remainder.replace(bareStopRegex, ' ').replace(/\s+/g, ' ').trim();
+      if (withoutStop.length >= 2) {
+        remainder = withoutStop;
+      }
+      break;
+    }
+  }
+
+  // Infer category from keywords
+  const lower = cleaned.toLowerCase();
+  let category: ExpenseCategory = 'other';
+  for (const entry of CATEGORY_KEYWORDS) {
+    if (entry.words.some((w) => new RegExp(`\\b${w}\\b`, 'i').test(lower))) {
+      category = entry.category;
+      break;
+    }
+  }
+
+  const titleRaw = remainder || CATEGORY_META[category].label;
+  const title = titleRaw.charAt(0).toUpperCase() + titleRaw.slice(1);
+
+  return {
+    title,
+    amountCents,
+    paidByMemberId,
+    category,
+    stopId,
   };
 }

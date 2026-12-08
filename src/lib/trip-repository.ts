@@ -805,6 +805,62 @@ export async function updateLegTravelMode(input: {
   if (error) throw new Error(error.message);
 }
 
+export async function toggleMemberSkipStop(input: {
+  tripId: string;
+  stopId: string;
+  stopName: string;
+  memberId: string;
+  memberName: string;
+  currentlySkipped: boolean;
+  existingSkippedIds: string[];
+}): Promise<string[]> {
+  const now = new Date().toISOString();
+  const nextSkipped = input.currentlySkipped
+    ? input.existingSkippedIds.filter((id) => id !== input.memberId)
+    : Array.from(new Set([...input.existingSkippedIds, input.memberId]));
+
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    const bundles = ensureLocalDemoSeeded();
+    const bundle = bundles[input.tripId];
+    if (bundle) {
+      bundle.stops = bundle.stops.map((s) =>
+        s.id === input.stopId
+          ? { ...s, skipped_member_ids: nextSkipped, updated_at: now }
+          : s
+      );
+      writeLocalBundles(bundles, input.tripId);
+    }
+  } else {
+    const { error } = await supabase
+      .from('stops')
+      .update({ skipped_member_ids: nextSkipped, updated_at: now })
+      .eq('id', input.stopId);
+    if (error) {
+      // Fallback cache locally if remote stops table doesn't have skipped_member_ids yet
+      const cached = getCachedTripBundleOffline(input.tripId);
+      if (cached) {
+        cached.stops = cached.stops.map((s) =>
+          s.id === input.stopId ? { ...s, skipped_member_ids: nextSkipped } : s
+        );
+        cacheTripBundleOffline(cached);
+      }
+    }
+  }
+
+  await logAuditEvent({
+    tripId: input.tripId,
+    actorName: input.memberName,
+    action: 'edited',
+    entityType: 'stop',
+    summary: input.currentlySkipped
+      ? `rejoined stop "${input.stopName}"`
+      : `marked skipping stop "${input.stopName}"`,
+  });
+
+  return nextSkipped;
+}
+
 export async function reorderStops(input: {
   tripId: string;
   orderedStopIds: string[];
@@ -887,6 +943,7 @@ export async function addOrUpdateExpense(input: {
   isFixedAdvance: boolean;
   notes: string | null;
   receiptUrl?: string | null;
+  stopId?: string | null;
   createdByMemberId: string | null;
   actorName?: string;
   currencyCode?: string;
@@ -914,6 +971,7 @@ export async function addOrUpdateExpense(input: {
     is_fixed_advance: input.isFixedAdvance,
     notes: input.notes,
     receipt_url: input.receiptUrl ?? null,
+    stop_id: input.stopId ?? null,
     created_by_member_id: input.createdByMemberId,
     version: 1,
     created_at: now,
@@ -980,6 +1038,7 @@ export async function addOrUpdateExpense(input: {
             is_fixed_advance: payload.is_fixed_advance,
             notes: payload.notes,
             ...('receipt_url' in payload ? { receipt_url: payload.receipt_url } : {}),
+            ...('stop_id' in payload ? { stop_id: payload.stop_id } : {}),
             updated_at: now,
           })
           .eq('id', expenseId);

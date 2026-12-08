@@ -6,6 +6,8 @@ alter table public.expenses add constraint expenses_split_type_check
   check (split_type in ('equal', 'exact', 'percentage', 'shares'));
 
 alter table public.expenses add column if not exists receipt_url text null;
+alter table public.expenses add column if not exists stop_id uuid null references public.stops(id) on delete set null;
+alter table public.stops add column if not exists skipped_member_ids text[] not null default '{}';
 alter table public.members add column if not exists passcode text null;
 
 create table if not exists public.audit_logs (

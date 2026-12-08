@@ -63,6 +63,7 @@ export interface Stop {
   notes: string | null;
   lat: number | null;
   lng: number | null;
+  skipped_member_ids?: string[];
   version: number;
   created_at: string;
   updated_at: string;
@@ -88,6 +89,7 @@ export interface Expense {
   is_fixed_advance: boolean;
   notes: string | null;
   receipt_url?: string | null;
+  stop_id?: string | null;
   created_by_member_id: string | null;
   version: number;
   created_at: string;
@@ -168,6 +170,23 @@ export interface SimplifiedTransfer {
   amountCents: number;
 }
 
+export interface TripAward {
+  id: string;
+  title: string;
+  winner: string;
+  detail: string;
+  icon: 'bank' | 'peak' | 'late' | 'category';
+}
+
+export interface CarbonFootprintSummary {
+  totalDistanceKm: number;
+  totalCo2Kg: number;
+  co2PerPersonKg: number;
+  flightBaselineCo2Kg: number;
+  savedVsFlightKg: number;
+  legCount: number;
+}
+
 export interface TripAnalysis {
   totalCostCents: number;
   perPersonAverageCents: number;
@@ -179,5 +198,7 @@ export interface TripAnalysis {
   categoryBreakdown: CategoryBreakdownItem[];
   dayWiseTrend: DaySpendingItem[];
   simplifiedTransfers: SimplifiedTransfer[];
+  rawIouTransfers: SimplifiedTransfer[];
+  rawIouCount: number;
   unoptimizedTransactionCount: number;
 }

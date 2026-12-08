@@ -4,10 +4,15 @@ import { useMemo, useState } from 'react';
 import {
   Activity,
   ArrowRight,
+  Award,
   Check,
   CheckCircle2,
+  Clock,
   Copy,
   Download,
+  Flame,
+  Landmark,
+  Leaf,
   Lock,
   MessageCircle,
   Printer,
@@ -17,6 +22,8 @@ import {
 } from 'lucide-react';
 import {
   buildActivityLog,
+  computeCarbonFootprint,
+  computeTripAwards,
   formatMoney,
   fromCents,
 } from '@/lib/tripsplit-engine';
@@ -103,6 +110,14 @@ export function SettlementTab({
   const [hoveredDayIdx, setHoveredDayIdx] = useState<number | null>(null);
 
   const nonZeroCategories = analysis.categoryBreakdown.filter((c) => c.amountCents > 0);
+  const awards = useMemo(
+    () => computeTripAwards(trip, members, analysis),
+    [trip, members, analysis]
+  );
+  const carbon = useMemo(
+    () => computeCarbonFootprint(stops, members.length),
+    [stops, members.length]
+  );
   const activityLog = useMemo(
     () => buildActivityLog(trip, members, stops, expenses, settlements, auditLogs),
     [trip, members, stops, expenses, settlements, auditLogs]
@@ -165,9 +180,16 @@ export function SettlementTab({
         analysis.perPersonAverageCents,
         trip.base_currency
       )}`,
-      '',
-      '*Settlement Plan:*',
     ];
+    if (awards.length > 0) {
+      lines.push('');
+      lines.push('*Trip Awards:*');
+      awards.forEach((a) => {
+        lines.push(`• ${a.title}: ${a.winner} (${a.detail})`);
+      });
+    }
+    lines.push('');
+    lines.push('*Settlement Plan:*');
     if (analysis.simplifiedTransfers.length === 0) {
       lines.push('All settled! No payments required.');
     } else {
@@ -290,7 +312,7 @@ export function SettlementTab({
             ) : (
               <Copy className="h-3.5 w-3.5" />
             )}
-            {copiedSummary ? 'Copied Summary' : 'Copy Summary'}
+            {copiedSummary ? 'Copied for WhatsApp!' : 'Copy for WhatsApp'}
           </button>
           <a
             href={whatsappUrl}
@@ -795,8 +817,8 @@ export function SettlementTab({
         </div>
       </div>
 
-      {/* Minimised Settlement Plan */}
-      <div className="print-break-inside-avoid rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      {/* Minimised Settlement Plan + Before/After Debt Simplification Visualizer */}
+      <div className="print-break-inside-avoid rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
@@ -806,7 +828,68 @@ export function SettlementTab({
               Exact transactions to settle all balances with zero circular payments.
             </p>
           </div>
+          {analysis.rawIouCount > analysis.simplifiedTransfers.length && (
+            <span className="rounded-full bg-emerald-50 px-3 py-1 font-mono text-xs font-bold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+              {Math.round(
+                ((analysis.rawIouCount - analysis.simplifiedTransfers.length) /
+                  analysis.rawIouCount) *
+                  100
+              )}
+              % fewer UPI pings
+            </span>
+          )}
         </div>
+
+        {/* Before vs After Debt Simplification Comparison */}
+        {analysis.rawIouCount > 0 && (
+          <div className="mb-4 grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 sm:grid-cols-2 dark:border-slate-800 dark:bg-slate-800/50">
+            <div className="space-y-1.5 border-b border-slate-200 pb-3 sm:border-b-0 sm:border-r sm:pb-0 sm:pr-3 dark:border-slate-700">
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Before · Raw IOUs
+                </span>
+                <span className="font-mono text-xs font-extrabold text-rose-600 dark:text-rose-400">
+                  {analysis.rawIouCount} expense IOUs ({analysis.rawIouTransfers.length} pairs)
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {analysis.rawIouTransfers.map((r, idx) => (
+                  <span
+                    key={`raw-${r.fromMemberId}-${r.toMemberId}-${idx}`}
+                    className="rounded border border-slate-200 bg-white px-2 py-0.5 font-mono text-[11px] text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                  >
+                    {memberMap.get(r.fromMemberId)?.name ?? 'Member'} →{' '}
+                    {memberMap.get(r.toMemberId)?.name ?? 'Member'}:{' '}
+                    {formatMoney(r.amountCents, trip.base_currency)}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5 sm:pl-1">
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                  After · tripsplit Plan
+                </span>
+                <span className="font-mono text-xs font-extrabold text-emerald-700 dark:text-emerald-400">
+                  {analysis.simplifiedTransfers.length} transfer
+                  {analysis.simplifiedTransfers.length === 1 ? '' : 's'}
+                </span>
+              </div>
+              <p className="text-xs text-slate-600 dark:text-slate-300">
+                {analysis.rawIouCount > analysis.simplifiedTransfers.length
+                  ? `Collapsed ${analysis.rawIouCount} raw IOUs into ${
+                      analysis.simplifiedTransfers.length
+                    } direct transfer${
+                      analysis.simplifiedTransfers.length === 1 ? '' : 's'
+                    } (${
+                      analysis.rawIouCount - analysis.simplifiedTransfers.length
+                    } fewer awkward UPI pings).`
+                  : 'Already at theoretical minimum transfers.'}
+              </p>
+            </div>
+          </div>
+        )}
 
         {analysis.simplifiedTransfers.length === 0 ? (
           <div className="flex items-center gap-2 rounded-xl bg-emerald-50 p-4 text-sm font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
@@ -903,6 +986,76 @@ export function SettlementTab({
           </div>
         )}
       </div>
+
+      {/* Trip Superlatives / Awards & Carbon Summary */}
+      {(awards.length > 0 || carbon.totalDistanceKm > 0) && (
+        <div className="print-break-inside-avoid space-y-4">
+          {awards.length > 0 && (
+            <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+              <div className="mb-3 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Award className="h-4 w-4 text-[#FF821C]" />
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                    Trip Awards
+                  </h3>
+                </div>
+                <span className="text-[11px] text-slate-400">
+                  Auto-calculated superlatives
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {awards.map((a) => {
+                  const Icon =
+                    a.icon === 'bank'
+                      ? Landmark
+                      : a.icon === 'peak'
+                        ? Flame
+                        : a.icon === 'late'
+                          ? Clock
+                          : Award;
+                  return (
+                    <div
+                      key={a.id}
+                      className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-slate-800/60"
+                    >
+                      <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        <Icon className="h-3.5 w-3.5 text-[#FF5A5F]" />
+                        {a.title}
+                      </div>
+                      <div className="mt-1 text-sm font-extrabold text-[#1A2340] dark:text-white">
+                        {a.winner}
+                      </div>
+                      <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                        {a.detail}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {carbon.totalDistanceKm > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 px-5 py-3.5 text-xs dark:border-emerald-900 dark:bg-emerald-950/40">
+              <div className="flex items-center gap-2.5 text-emerald-900 dark:text-emerald-200">
+                <Leaf className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                <span>
+                  <strong>Route Carbon Footprint:</strong> {carbon.totalDistanceKm.toLocaleString()} km
+                  across {carbon.legCount} legs ·{' '}
+                  <strong className="font-mono">{carbon.co2PerPersonKg} kg CO₂</strong> per person (
+                  <span className="font-mono">{carbon.totalCo2Kg} kg</span> group total)
+                </span>
+              </div>
+              {carbon.savedVsFlightKg > 0 && (
+                <span className="rounded-full bg-emerald-600 px-3 py-1 font-mono text-[11px] font-bold text-white">
+                  Saved ~{carbon.savedVsFlightKg} kg CO₂ vs flying
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Live Activity & Audit Log */}
       <div className="print-break-inside-avoid rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">

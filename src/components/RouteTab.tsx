@@ -7,24 +7,29 @@ import {
   Clock,
   Compass,
   Edit3,
+  Leaf,
   MapPin,
   Plus,
   Sparkles,
   Trash2,
+  UserMinus,
   Utensils,
 } from 'lucide-react';
 import { findKnownPlace } from '@/lib/place-knowledge';
 import {
   TRAVEL_MODE_META,
+  computeCarbonFootprint,
   estimateLegTravel,
   formatDurationHours,
 } from '@/lib/tripsplit-engine';
-import type { Stop, TravelMode } from '@/lib/types';
+import type { Member, Stop, TravelMode } from '@/lib/types';
 import { RouteMap } from './RouteMap';
 import { TravelModeIcon } from './TravelModeIcon';
 
 interface RouteTabProps {
   stops: Stop[];
+  members: Member[];
+  actingMember: Member | null;
   isClosed: boolean;
   onSaveStop: (payload: {
     stopId?: string;
@@ -39,6 +44,7 @@ interface RouteTabProps {
     expectedVersion?: number;
   }) => Promise<void>;
   onChangeLegMode: (stopId: string, mode: TravelMode) => Promise<void>;
+  onToggleSkipStop: (stop: Stop) => Promise<void>;
   onReorderStops: (orderedIds: string[]) => Promise<void>;
   onDeleteStop: (stopId: string) => Promise<void>;
 }
@@ -64,12 +70,23 @@ function toDatetimeLocalValue(iso: string | null): string {
 
 export function RouteTab({
   stops,
+  members,
+  actingMember,
   isClosed,
   onSaveStop,
   onChangeLegMode,
+  onToggleSkipStop,
   onReorderStops,
   onDeleteStop,
 }: RouteTabProps) {
+  const memberMap = useMemo(
+    () => new Map(members.map((m) => [m.id, m])),
+    [members]
+  );
+  const carbon = useMemo(
+    () => computeCarbonFootprint(stops, members.length),
+    [stops, members.length]
+  );
   const sortedStops = useMemo(
     () => [...stops].sort((a, b) => a.order_index - b.order_index),
     [stops]
@@ -340,6 +357,37 @@ export function RouteTab({
                               {stop.notes}
                             </p>
                           )}
+
+                          {/* Stop-level Skip / Join Badges & Toggle */}
+                          <div
+                            className="mt-2 flex flex-wrap items-center gap-2"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            {(stop.skipped_member_ids ?? []).length > 0 && (
+                              <span className="inline-flex items-center gap-1 rounded-md bg-orange-50 px-2 py-0.5 text-[11px] font-medium text-orange-800 dark:bg-orange-950/50 dark:text-orange-300">
+                                <UserMinus className="h-3 w-3" />
+                                Skipping:{' '}
+                                {(stop.skipped_member_ids ?? [])
+                                  .map((id) => memberMap.get(id)?.name ?? 'Member')
+                                  .join(', ')}
+                              </span>
+                            )}
+                            {!isClosed && actingMember && (
+                              <button
+                                type="button"
+                                onClick={() => onToggleSkipStop(stop)}
+                                className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold transition ${
+                                  stop.skipped_member_ids?.includes(actingMember.id)
+                                    ? 'border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
+                                    : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                                }`}
+                              >
+                                {stop.skipped_member_ids?.includes(actingMember.id)
+                                  ? `Rejoin ${stop.name}`
+                                  : `Skip ${stop.name}`}
+                              </button>
+                            )}
+                          </div>
                         </div>
                       </div>
 
@@ -456,6 +504,51 @@ export function RouteTab({
           selectedStopId={activeGuideStop?.id ?? null}
           onSelectStop={setSelectedStopId}
         />
+
+        {/* Trip Carbon Footprint & Distance Tracker */}
+        {carbon.totalDistanceKm > 0 && (
+          <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Leaf className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  Route Distance &amp; Carbon Tracker
+                </h3>
+              </div>
+              <span className="font-mono text-xs font-bold text-slate-500 dark:text-slate-400">
+                {carbon.totalDistanceKm.toLocaleString()} km
+              </span>
+            </div>
+
+            <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
+              <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-800 dark:bg-slate-800/60">
+                <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Per-person footprint
+                </div>
+                <div className="font-mono text-base font-bold text-slate-900 dark:text-white">
+                  {carbon.co2PerPersonKg} kg CO₂
+                </div>
+              </div>
+              <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-800 dark:bg-slate-800/60">
+                <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Group total ({members.length})
+                </div>
+                <div className="font-mono text-base font-bold text-slate-900 dark:text-white">
+                  {carbon.totalCo2Kg} kg CO₂
+                </div>
+              </div>
+            </div>
+
+            {carbon.savedVsFlightKg > 0 && (
+              <div className="mt-2.5 flex items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
+                <Leaf className="h-3.5 w-3.5 shrink-0" />
+                <span>
+                  Saved ~{carbon.savedVsFlightKg} kg CO₂ vs. taking flights for these legs!
+                </span>
+              </div>
+            )}
+          </div>
+        )}
 
         {activeGuideStop && (
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
