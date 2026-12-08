@@ -337,8 +337,8 @@ export default function TripWorkspacePage() {
 
   return (
     <div className="min-h-screen bg-[#FAF9F6] pb-20 sm:pb-10 dark:bg-slate-950">
-      {/* Persistent Top Workspace Header */}
-      <header className="no-print sticky top-0 z-30 border-b border-slate-200 bg-[#FAF9F6]/95 dark:border-slate-800 dark:bg-slate-900/95">
+      {/* Top Workspace Header (scrolls naturally on mobile for full viewing space; sticky on md+) */}
+      <header className="no-print z-30 border-b border-slate-200 bg-[#FAF9F6] md:sticky md:top-0 dark:border-slate-800 dark:bg-slate-900">
         <div className="mx-auto max-w-6xl px-4 py-3 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -470,8 +470,8 @@ export default function TripWorkspacePage() {
           </div>
 
           {/* KPI Strip + Tab Navigation */}
-          <div className="mt-3 flex flex-col justify-between gap-3 border-t border-slate-200/80 pt-3 sm:flex-row sm:items-center dark:border-slate-800">
-            <nav className="flex flex-wrap items-center gap-1">
+          <div className="mt-3 flex flex-col justify-between gap-2.5 border-t border-slate-200/80 pt-2.5 sm:flex-row sm:items-center dark:border-slate-800">
+            <nav className="flex flex-nowrap items-center gap-1 overflow-x-auto [scrollbar-width:none] sm:flex-wrap [&::-webkit-scrollbar]:hidden">
               {tabs.map((tab) => {
                 const Icon = tab.icon;
                 const active = activeTab === tab.key;

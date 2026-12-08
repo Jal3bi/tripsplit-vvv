@@ -147,8 +147,8 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-[#FAF9F6] dark:bg-slate-950">
-      {/* Crisp Editorial Header */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-[#FAF9F6]/95 dark:border-slate-800 dark:bg-slate-950/95">
+      {/* Crisp Editorial Header (scrolls naturally on mobile for full viewport height) */}
+      <header className="z-30 border-b border-slate-200 bg-[#FAF9F6] md:sticky md:top-0 dark:border-slate-800 dark:bg-slate-950">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
           <TripSplitLogo size="md" />
 
