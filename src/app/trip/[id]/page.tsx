@@ -16,6 +16,7 @@ import {
   RotateCcw,
   Route,
   Scale,
+  Sparkles,
   UserCheck,
   Users,
   Wifi,
@@ -43,7 +44,12 @@ import {
   updateMemberStatus,
   upsertStop,
 } from '@/lib/trip-repository';
-import { analyzeTrip, formatMoney } from '@/lib/tripsplit-engine';
+import {
+  CATEGORY_REACTIONS,
+  analyzeTrip,
+  formatMoney,
+  getMemberGreeting,
+} from '@/lib/tripsplit-engine';
 import type { Member, TripBundle } from '@/lib/types';
 
 type TabKey = 'route' | 'expenses' | 'balances' | 'group' | 'settlement';
@@ -61,7 +67,15 @@ export default function TripWorkspacePage() {
   const [activeTab, setActiveTab] = useState<TabKey>('route');
   const [actingMemberId, setActingMemberId] = useState<string | null>(null);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
+  const [actionToast, setActionToast] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+
+  function showToast(msg: string) {
+    setActionToast(msg);
+    setTimeout(() => {
+      setActionToast((curr) => (curr === msg ? null : curr));
+    }, 3600);
+  }
   const [copiedInvite, setCopiedInvite] = useState(false);
 
   // Seat Auth / Onboarding Modal
@@ -141,10 +155,15 @@ export default function TripWorkspacePage() {
     return analyzeTrip(bundle.trip, bundle.members, bundle.expenses);
   }, [bundle]);
 
-  function signIntoSeat(memberId: string) {
+  function signIntoSeat(memberId: string, memberName?: string) {
     setActingMemberId(memberId);
     if (typeof window !== 'undefined') {
       window.localStorage.setItem(`tripsplit_actor_${tripId}`, memberId);
+      const resolvedName =
+        memberName ?? bundle?.members.find((m) => m.id === memberId)?.name;
+      if (resolvedName) {
+        window.localStorage.setItem('tripsplit_user_name', resolvedName);
+      }
     }
   }
 
@@ -181,11 +200,12 @@ export default function TripWorkspacePage() {
         existingCount: bundle.members.length,
         actorName: guestName.trim(),
       });
-      signIntoSeat(created.id);
+      signIntoSeat(created.id, created.name);
       setGuestName('');
       setGuestUpi('');
       setGuestPin('');
       setAuthModalOpen(false);
+      showToast(`Welcome aboard, ${created.name}!`);
       await loadBundle(true);
     } catch (err) {
       setAuthErr(err instanceof Error ? err.message : 'Unable to join trip');
@@ -212,8 +232,9 @@ export default function TripWorkspacePage() {
 
     setAuthErr(null);
     setClaimPin('');
-    signIntoSeat(target.id);
+    signIntoSeat(target.id, target.name);
     setAuthModalOpen(false);
+    showToast(`Hello, ${target.name}!`);
   }
 
   function copyShareLink() {
@@ -515,6 +536,34 @@ export default function TripWorkspacePage() {
         </div>
       )}
 
+      {/* Personal Greeting Strip */}
+      {actingMember && mySummary && (
+        <div className="no-print mx-auto max-w-6xl px-4 pt-5 sm:px-6">
+          {(() => {
+            const greeting = getMemberGreeting(
+              actingMember,
+              mySummary.netBalanceCents,
+              trip.base_currency
+            );
+            return (
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <span className="font-display text-xl font-bold text-[#1A2340] dark:text-white">
+                    {greeting.headline}
+                  </span>
+                  <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
+                    {greeting.subline}
+                  </span>
+                </div>
+                <span className="font-mono text-[11px] text-slate-400">
+                  {trip.origin} → {trip.destination}
+                </span>
+              </div>
+            );
+          })()}
+        </div>
+      )}
+
       {/* Tab Content */}
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
         {activeTab === 'route' && (
@@ -528,10 +577,16 @@ export default function TripWorkspacePage() {
                 existingStops: stops,
                 actorName: actingMember?.name,
               });
+              showToast(
+                payload.stopId
+                  ? `Updated "${payload.name}" on the route.`
+                  : `Added "${payload.name}" to your route.`
+              );
               await loadBundle(true);
             }}
             onChangeLegMode={async (stopId, travelMode) => {
               await updateLegTravelMode({ tripId: trip.id, stopId, travelMode });
+              showToast('Travel mode updated.');
               await loadBundle(true);
             }}
             onReorderStops={async (orderedStopIds) => {
@@ -541,6 +596,7 @@ export default function TripWorkspacePage() {
             onDeleteStop={async (stopId) => {
               const target = stops.find((s) => s.id === stopId);
               await deleteStop(trip.id, stopId, target?.name, actingMember?.name);
+              showToast(`Removed "${target?.name ?? 'stop'}" from route.`);
               await loadBundle(true);
             }}
           />
@@ -560,6 +616,11 @@ export default function TripWorkspacePage() {
                 actorName: actingMember?.name,
                 currencyCode: trip.base_currency,
               });
+              showToast(
+                payload.expenseId
+                  ? `Updated "${payload.title}".`
+                  : CATEGORY_REACTIONS[payload.category].savedToast
+              );
               await loadBundle(true);
             }}
             onDeleteExpense={async (exp) => {
@@ -571,6 +632,7 @@ export default function TripWorkspacePage() {
                 trip.base_currency,
                 actingMember?.name
               );
+              showToast(`Deleted "${exp.title}".`);
               await loadBundle(true);
             }}
           />
@@ -595,6 +657,7 @@ export default function TripWorkspacePage() {
                 existingCount: members.length,
                 actorName: actingMember?.name,
               });
+              showToast(`Added ${payload.name} to the trip!`);
               await loadBundle(true);
             }}
             onUpdateMember={async (payload) => {
@@ -605,6 +668,7 @@ export default function TripWorkspacePage() {
                 memberName: target?.name,
                 actorName: actingMember?.name,
               });
+              showToast(`Updated ${target?.name ?? 'member'} status.`);
               await loadBundle(true);
             }}
           />
@@ -622,15 +686,29 @@ export default function TripWorkspacePage() {
             actingMember={actingMember}
             onToggleTripStatus={async (nextStatus) => {
               await setTripClosedStatus(trip.id, nextStatus, actingMember?.name);
+              showToast(
+                nextStatus === 'closed'
+                  ? 'Trip closed & final settlement locked!'
+                  : 'Trip reopened for edits.'
+              );
               await loadBundle(true);
             }}
             onRecordPayment={async (payload) => {
               await recordSettlementPayment({ tripId: trip.id, ...payload });
+              showToast('All square! Settlement payment recorded.');
               await loadBundle(true);
             }}
           />
         )}
       </main>
+
+      {/* Personalized Action Feedback Toast */}
+      {actionToast && (
+        <div className="no-print fixed bottom-5 right-5 z-50 inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-[#1A2340] px-4 py-2.5 text-xs font-semibold text-white shadow-lg dark:border-slate-700 dark:bg-slate-800">
+          <Sparkles className="h-3.5 w-3.5 text-[#FF821C]" />
+          <span>{actionToast}</span>
+        </div>
+      )}
 
       {/* Seat Sign-In / Join Trip Modal */}
       {authModalOpen && (

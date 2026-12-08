@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import {
   CATEGORY_META,
+  CATEGORY_REACTIONS,
   CURRENCY_META,
   checkMemberEligibility,
   computeEqualSplitCents,
@@ -768,8 +769,8 @@ export function ExpensesTab({
             <h3 className="text-lg font-bold text-slate-900 dark:text-white">
               {editingExpense ? 'Edit Expense' : 'Add Shared Expense'}
             </h3>
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              Deterministic cent-exact math handles equal, exact, percentage, and share splits.
+            <p className="mt-0.5 text-xs font-medium text-[#FF5A5F]">
+              {CATEGORY_REACTIONS[category].prompt}
             </p>
 
             <form onSubmit={handleSubmit} className="mt-4 space-y-4">

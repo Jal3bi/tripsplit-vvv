@@ -23,6 +23,7 @@ import type { TravelMode, Trip } from '@/lib/types';
 
 export default function HomePage() {
   const router = useRouter();
+  const [savedUserName, setSavedUserName] = useState<string | null>(null);
   const [recentTrips, setRecentTrips] = useState<Trip[]>([]);
   const [loadingTrips, setLoadingTrips] = useState(true);
   const [cloudMode, setCloudMode] = useState(false);
@@ -48,6 +49,9 @@ export default function HomePage() {
 
   useEffect(() => {
     setCloudMode(isSupabaseConfigured());
+    if (typeof window !== 'undefined') {
+      setSavedUserName(window.localStorage.getItem('tripsplit_user_name'));
+    }
     listRecentTrips()
       .then((trips) => setRecentTrips(trips))
       .catch(() => {})
@@ -63,6 +67,7 @@ export default function HomePage() {
           `tripsplit_actor_${bundle.trip.id}`,
           bundle.members[0].id
         );
+        window.localStorage.setItem('tripsplit_user_name', bundle.members[0].name);
       }
       router.push(`/trip/${bundle.trip.id}`);
     } finally {
@@ -125,6 +130,7 @@ export default function HomePage() {
           `tripsplit_actor_${bundle.trip.id}`,
           bundle.members[0].id
         );
+        window.localStorage.setItem('tripsplit_user_name', bundle.members[0].name);
       }
       router.push(`/trip/${bundle.trip.id}`);
     } catch (err) {
@@ -164,7 +170,9 @@ export default function HomePage() {
           {/* Left Editorial Column */}
           <div className="space-y-6 lg:col-span-7">
             <p className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-[#FF5A5F]">
-              Group Travel · Expense Ledger
+              {savedUserName
+                ? `Hello, ${savedUserName.split(' ')[0]} · Group Travel Ledger`
+                : 'Group Travel · Expense Ledger'}
             </p>
 
             <h1 className="font-display text-4xl font-bold tracking-tight text-[#1A2340] sm:text-6xl sm:leading-[1.06] dark:text-white">

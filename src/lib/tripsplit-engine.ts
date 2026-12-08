@@ -736,3 +736,60 @@ export function buildActivityLog(
 
   return entries.sort((a, b) => b.timestamp.localeCompare(a.timestamp));
 }
+
+export const CATEGORY_REACTIONS: Record<
+  ExpenseCategory,
+  { prompt: string; savedToast: string }
+> = {
+  food: {
+    prompt: 'Splitting a tasty meal with the crew?',
+    savedToast: 'Tasty! Food expense added and split.',
+  },
+  stay: {
+    prompt: 'Locking in a cozy stay for the group?',
+    savedToast: 'Cozy stay locked in and split.',
+  },
+  transport: {
+    prompt: 'Splitting the ride, fuel, or tickets?',
+    savedToast: 'Smooth ride! Travel expense logged.',
+  },
+  activities: {
+    prompt: 'Booking an adventure or sightseeing spot?',
+    savedToast: 'Sounds fun! Activity expense split.',
+  },
+  shopping: {
+    prompt: 'Picking up souvenirs or supplies?',
+    savedToast: 'Nice haul! Shopping expense split.',
+  },
+  other: {
+    prompt: 'Logging a shared group expense?',
+    savedToast: 'Sorted! Expense added and split.',
+  },
+};
+
+export function getMemberGreeting(
+  member: Member,
+  netBalanceCents: number,
+  currencyCode: string
+): { headline: string; subline: string } {
+  const firstName = member.name.split(' ')[0];
+  if (netBalanceCents > 0) {
+    return {
+      headline: `Hello, ${firstName}!`,
+      subline: `You're ahead by ${formatMoney(netBalanceCents, currencyCode)} right now.`,
+    };
+  }
+  if (netBalanceCents < 0) {
+    return {
+      headline: `Hello, ${firstName}!`,
+      subline: `Your current share to settle is ${formatMoney(
+        Math.abs(netBalanceCents),
+        currencyCode
+      )}.`,
+    };
+  }
+  return {
+    headline: `Hello, ${firstName}!`,
+    subline: "You're all squared up on balances so far.",
+  };
+}
