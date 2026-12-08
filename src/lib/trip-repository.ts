@@ -193,6 +193,11 @@ export async function listRecentTrips(): Promise<Trip[]> {
   }
 }
 
+function toMemberDbRow(member: Member) {
+  const { has_pin: _hasPin, ...dbRow } = member;
+  return dbRow;
+}
+
 export async function getOrSeedDemoTrip(): Promise<TripBundle> {
   const supabase = getSupabaseClient();
   if (!supabase) {
@@ -232,7 +237,7 @@ export async function getOrSeedDemoTrip(): Promise<TripBundle> {
     throw new Error(tripErr.message);
   }
 
-  await supabase.from('members').insert(demo.members);
+  await supabase.from('members').insert(demo.members.map(toMemberDbRow));
   await supabase.from('stops').insert(demo.stops);
 
   const expenseRows = demo.expenses.map(({ splits: _s, ...rest }) => rest);
@@ -358,9 +363,10 @@ export async function createTrip(input: CreateTripInput): Promise<TripBundle> {
   }
   if (tripErr) throw new Error(tripErr.message);
 
-  let { error: memErr } = await supabase.from('members').insert(creator);
+  const creatorRow = toMemberDbRow(creator);
+  let { error: memErr } = await supabase.from('members').insert(creatorRow);
   if (memErr) {
-    const { passcode: _p, ...fallbackCreator } = creator;
+    const { passcode: _p, ...fallbackCreator } = creatorRow;
     const retry = await supabase.from('members').insert(fallbackCreator);
     memErr = retry.error;
   }
@@ -608,9 +614,10 @@ export async function addMemberToTrip(input: {
     return member;
   }
 
-  let { error } = await supabase.from('members').insert(member);
+  const memberRow = toMemberDbRow(member);
+  let { error } = await supabase.from('members').insert(memberRow);
   if (error) {
-    const { passcode: _p, ...fallbackMember } = member;
+    const { passcode: _p, ...fallbackMember } = memberRow;
     const retry = await supabase.from('members').insert(fallbackMember);
     error = retry.error;
   }
@@ -1147,6 +1154,7 @@ export async function addOrUpdateExpense(input: {
           return {
             message:
               'Another collaborator modified or deleted this expense simultaneously. Reloaded latest version.',
+            isConflict: true,
           };
         }
         return null;
@@ -1157,7 +1165,7 @@ export async function addOrUpdateExpense(input: {
     };
 
     let expErr = await persistExpenseRow(expenseRow, false);
-    if (expErr) {
+    if (expErr && !('isConflict' in expErr && expErr.isConflict)) {
       // Fallback if remote Supabase hasn't run migration_v2.sql yet
       expErr = await persistExpenseRow(expenseRow, true);
     }
