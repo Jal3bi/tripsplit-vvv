@@ -9,6 +9,7 @@ import {
   Copy,
   Download,
   Lock,
+  MessageCircle,
   Printer,
   RotateCcw,
   Smartphone,
@@ -20,6 +21,7 @@ import {
   fromCents,
 } from '@/lib/tripsplit-engine';
 import type {
+  AuditLogRecord,
   ExpenseWithSplits,
   Member,
   SettlementPayment,
@@ -34,6 +36,7 @@ interface SettlementTabProps {
   stops: Stop[];
   expenses: ExpenseWithSplits[];
   settlements: SettlementPayment[];
+  auditLogs?: AuditLogRecord[];
   analysis: TripAnalysis;
   actingMember: Member | null;
   onToggleTripStatus: (nextStatus: 'active' | 'closed') => Promise<void>;
@@ -85,6 +88,7 @@ export function SettlementTab({
   stops,
   expenses,
   settlements,
+  auditLogs = [],
   analysis,
   actingMember,
   onToggleTripStatus,
@@ -100,8 +104,8 @@ export function SettlementTab({
 
   const nonZeroCategories = analysis.categoryBreakdown.filter((c) => c.amountCents > 0);
   const activityLog = useMemo(
-    () => buildActivityLog(trip, members, stops, expenses, settlements),
-    [trip, members, stops, expenses, settlements]
+    () => buildActivityLog(trip, members, stops, expenses, settlements, auditLogs),
+    [trip, members, stops, expenses, settlements, auditLogs]
   );
 
   // Donut chart geometry (clean ring with crisp white/dark gaps)
@@ -154,15 +158,15 @@ export function SettlementTab({
     );
   }
 
-  function handleCopySummary() {
+  function buildShareText(): string {
     const lines: string[] = [
-      `tripsplit Summary — ${trip.name} (${trip.origin} → ${trip.destination})`,
+      `*tripsplit Summary — ${trip.name}* (${trip.origin} → ${trip.destination})`,
       `Total Spend: ${formatMoney(analysis.totalCostCents, trip.base_currency)} | Per Person Avg: ${formatMoney(
         analysis.perPersonAverageCents,
         trip.base_currency
       )}`,
       '',
-      'Settlement Plan:',
+      '*Settlement Plan:*',
     ];
     if (analysis.simplifiedTransfers.length === 0) {
       lines.push('All settled! No payments required.');
@@ -175,10 +179,16 @@ export function SettlementTab({
         );
       });
     }
-    navigator.clipboard.writeText(lines.join('\n'));
+    return lines.join('\n');
+  }
+
+  function handleCopySummary() {
+    navigator.clipboard.writeText(buildShareText());
     setCopiedSummary(true);
     setTimeout(() => setCopiedSummary(false), 2200);
   }
+
+  const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(buildShareText())}`;
 
   function handleExportCsv() {
     const rows: string[][] = [
@@ -282,6 +292,14 @@ export function SettlementTab({
             )}
             {copiedSummary ? 'Copied Summary' : 'Copy Summary'}
           </button>
+          <a
+            href={whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-300"
+          >
+            <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
+          </a>
           <button
             type="button"
             onClick={handleExportCsv}
@@ -886,13 +904,18 @@ export function SettlementTab({
         )}
       </div>
 
-      {/* Live Activity Log */}
+      {/* Live Activity & Audit Log */}
       <div className="print-break-inside-avoid rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div className="mb-3 flex items-center gap-2">
-          <Activity className="h-4 w-4 text-[#181C62] dark:text-[#FF5A5F]" />
-          <h3 className="text-base font-bold text-slate-900 dark:text-white">
-            Live Activity Log
-          </h3>
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Activity className="h-4 w-4 text-[#181C62] dark:text-[#FF5A5F]" />
+            <h3 className="text-base font-bold text-slate-900 dark:text-white">
+              Live Activity &amp; Audit Log
+            </h3>
+          </div>
+          <span className="text-[11px] font-medium text-slate-400">
+            Tracks adds, edits, deletions &amp; joins
+          </span>
         </div>
 
         <div className="divide-y divide-slate-100 dark:divide-slate-800">

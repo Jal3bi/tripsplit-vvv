@@ -5,6 +5,8 @@ import {
   checkMemberEligibility,
   computeEqualSplitCents,
   computeFractionalOrderIndex,
+  computePercentageSplitCents,
+  computeSharesSplitCents,
   simplifyDebts,
   validateExactSplitCents,
 } from '../tripsplit-engine';
@@ -167,5 +169,19 @@ describe('TripSplit Deterministic Engine', () => {
       true
     );
     expect(log.some((entry) => entry.message.includes('Jaipur Hotel Booking'))).toBe(true);
+  });
+
+  it('computes percentage and shares splits with exact cent conservation', () => {
+    const pct = computePercentageSplitCents(10001, { a: 50, b: 30, c: 20 }, 'a');
+    expect(pct.valid).toBe(true);
+    expect(pct.splits).toEqual({ a: 5001, b: 3000, c: 2000 });
+    expect(pct.splits.a + pct.splits.b + pct.splits.c).toBe(10001);
+
+    const invalidPct = computePercentageSplitCents(10000, { a: 50, b: 40 });
+    expect(invalidPct.valid).toBe(false);
+
+    const shr = computeSharesSplitCents(10000, { a: 2, b: 1, c: 1 }, 'a');
+    expect(shr.valid).toBe(true);
+    expect(shr.splits).toEqual({ a: 5000, b: 2500, c: 2500 });
   });
 });

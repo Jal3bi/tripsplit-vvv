@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { PwaRegistrar } from '@/components/PwaRegistrar';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import './globals.css';
 
@@ -24,6 +25,9 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+        <link rel="manifest" href="/manifest.webmanifest" />
+        <meta name="theme-color" content="#1A2340" />
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -33,7 +37,10 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen bg-slate-50 font-sans text-slate-900 antialiased transition-colors selection:bg-rose-100 selection:text-[#1A2340] dark:bg-slate-950 dark:text-slate-100 dark:selection:bg-rose-900/40 dark:selection:text-white">
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          {children}
+          <PwaRegistrar />
+        </ThemeProvider>
       </body>
     </html>
   );

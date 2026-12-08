@@ -41,6 +41,8 @@
 - **Split Modes**:
   - **Equal Split** with deterministic integer-cent/paisa rounding (`sum(splits) === amount_cents` guaranteed even for indivisible totals like `₹100 / 3`).
   - **Exact Amounts** with live validation ensuring entered shares sum exactly to the expense total.
+  - **Percentages (`%`)** and **Shares (`×`)** using largest-remainder integer-cent distribution.
+- **Receipt Photo Attachments**: Upload and client-side compress receipt images with inline thumbnails and lightbox preview.
 - **Self-Pay Awareness**: When the payer is included in the split, their own share is automatically deducted from what others owe them (`net = paid - consumed`).
 
 ### 4. Live Balances & End-of-Trip Analytics
@@ -58,13 +60,14 @@
 
 1. **Interactive Route Map (Leaflet + OpenStreetMap)**: Plots numbered stop pins, color-coded travel-mode polylines (dashed for flights/walking), click-to-inspect popups, and Haversine estimated distances & travel durations per leg.
 2. **Smart Destination Guide**: Curated *Places to Visit*, *Local Food Picks*, and *Suggested Stay Duration* for each stop (with OpenStreetMap Nominatim coordinate lookup and graceful offline fallback).
-3. **Real-Time Sync + "Acting As" Multi-Role Switcher + Live Activity Log**: Test multi-user collaboration seamlessly across tabs, switch member roles directly in the header, and review a chronological **Live Activity Log** of trip events.
+3. **Real-Time Sync + "Acting As" Multi-Role Switcher + Edit/Delete Audit Log**: Test multi-user collaboration seamlessly across tabs, switch member roles directly in the header, and review a persistent **Live Activity & Audit Log** tracking adds, edits, deletions, joins, and exits.
 4. **Dark Mode / Light Mode Toggle**: Persistent theme switcher in the navbar across all pages, modals, and SVG charts.
-5. **Settlement Export Suite & UPI Deep Links**:
+5. **Offline PWA Support**: Installable Web App Manifest + Service Worker + local trip cache so travelers can still view trip routes, expenses, and balances with poor signal.
+6. **Settlement Export Suite & UPI Deep Links**:
    - **Mark as Paid** persisted settlement tracking
    - **One-Tap UPI Payment Links** (`upi://pay?...`) for INR settlements
+   - **Share via WhatsApp** (`wa.me`) & **Copy WhatsApp / Chat Text Summary**
    - **Export CSV** (full expense + split + settlement ledger)
-   - **Copy WhatsApp / Chat Text Summary**
    - **Print / Save PDF Report** (`@media print` layout)
 
 ---

@@ -1,5 +1,6 @@
 import type {
   ActivityLogEntry,
+  AuditLogRecord,
   CategoryBreakdownItem,
   DaySpendingItem,
   ExpenseCategory,
@@ -160,6 +161,91 @@ export function validateExactSplitCents(
     valid: allNonNegInts && totalCents > 0 && diffCents === 0,
     sumCents,
     diffCents,
+  };
+}
+
+/**
+ * Deterministic weighted split (used by both Percentage and Shares modes).
+ * Uses Hamilton / largest-remainder rounding so sum(result) === totalCents always.
+ */
+export function computeWeightedSplitCents(
+  totalCents: number,
+  weightsByMember: Record<string, number>,
+  paidByMemberId?: string
+): Record<string, number> {
+  if (totalCents <= 0) return {};
+  const entries = Object.entries(weightsByMember).filter(
+    ([, w]) => Number.isFinite(w) && w > 0
+  );
+  const totalWeight = entries.reduce((acc, [, w]) => acc + w, 0);
+  if (entries.length === 0 || totalWeight <= 0) return {};
+
+  const allocated = entries.map(([id, weight]) => {
+    const exact = (totalCents * weight) / totalWeight;
+    const floor = Math.floor(exact);
+    return { id, floor, frac: exact - floor };
+  });
+
+  let remaining = totalCents - allocated.reduce((acc, a) => acc + a.floor, 0);
+
+  // Distribute leftover cents by largest fractional remainder, tie-breaking non-payer first
+  const byRemainder = [...allocated].sort((a, b) => {
+    const diff = b.frac - a.frac;
+    if (Math.abs(diff) > 1e-9) return diff;
+    if (paidByMemberId) {
+      if (a.id === paidByMemberId && b.id !== paidByMemberId) return 1;
+      if (b.id === paidByMemberId && a.id !== paidByMemberId) return -1;
+    }
+    return a.id.localeCompare(b.id);
+  });
+
+  for (let i = 0; i < byRemainder.length && remaining > 0; i++) {
+    byRemainder[i].floor += 1;
+    remaining -= 1;
+  }
+
+  const result: Record<string, number> = {};
+  for (const item of allocated) {
+    result[item.id] = item.floor;
+  }
+  return result;
+}
+
+export function computePercentageSplitCents(
+  totalCents: number,
+  percentagesByMember: Record<string, number>,
+  paidByMemberId?: string
+): { valid: boolean; totalPercent: number; splits: Record<string, number> } {
+  const totalPercent = Object.values(percentagesByMember).reduce(
+    (acc, v) => acc + (Number.isFinite(v) && v >= 0 ? v : 0),
+    0
+  );
+  const valid = Math.abs(totalPercent - 100) < 0.01 && totalCents > 0;
+  return {
+    valid,
+    totalPercent: Math.round(totalPercent * 100) / 100,
+    splits: valid
+      ? computeWeightedSplitCents(totalCents, percentagesByMember, paidByMemberId)
+      : {},
+  };
+}
+
+export function computeSharesSplitCents(
+  totalCents: number,
+  sharesByMember: Record<string, number>,
+  paidByMemberId?: string
+): { valid: boolean; totalShares: number; splits: Record<string, number> } {
+  const totalShares = Object.values(sharesByMember).reduce(
+    (acc, v) => acc + (Number.isFinite(v) && v >= 0 ? v : 0),
+    0
+  );
+  const valid = totalShares > 0 && totalCents > 0;
+  return {
+    valid,
+    totalShares: Math.round(totalShares * 100) / 100,
+    splits: valid
+      ? computeWeightedSplitCents(totalCents, sharesByMember, paidByMemberId)
+      : {},
   };
 }
 
@@ -532,18 +618,38 @@ export const AVATAR_COLORS = [
 ];
 
 /**
- * Generates a chronological activity feed (newest first) from trip state.
+ * Generates a chronological activity & audit feed (newest first).
+ * Merges persistent edit/delete audit logs with derived trip lifecycle events.
  */
 export function buildActivityLog(
   trip: Trip,
   members: Member[],
   stops: Stop[],
   expenses: ExpenseWithSplits[],
-  settlements: SettlementPayment[]
+  settlements: SettlementPayment[],
+  auditLogs: AuditLogRecord[] = []
 ): ActivityLogEntry[] {
   const memberMap = new Map(members.map((m) => [m.id, m]));
   const admin = members.find((m) => m.role === 'admin') ?? members[0];
   const entries: ActivityLogEntry[] = [];
+
+  for (const log of auditLogs) {
+    entries.push({
+      id: `audit-${log.id}`,
+      timestamp: log.created_at,
+      message: `${log.actor_name} ${log.summary}`,
+      kind:
+        log.entity_type === 'trip'
+          ? 'trip'
+          : log.entity_type === 'member'
+            ? 'member'
+            : log.entity_type === 'stop'
+              ? 'stop'
+              : log.entity_type === 'settlement'
+                ? 'settlement'
+                : 'expense',
+    });
+  }
 
   entries.push({
     id: `trip-created-${trip.id}`,
@@ -597,16 +703,22 @@ export function buildActivityLog(
   }
 
   for (const e of expenses) {
-    const payer = memberMap.get(e.paid_by_member_id);
-    entries.push({
-      id: `exp-${e.id}`,
-      timestamp: e.created_at || e.expense_date,
-      message: `${payer?.name ?? 'Member'} added ${e.title} ${formatMoney(
-        e.amount_cents,
-        trip.base_currency
-      )}`,
-      kind: 'expense',
-    });
+    // Avoid duplicating if audit log already captured creation of this expense
+    const hasAudit = auditLogs.some(
+      (a) => a.entity_type === 'expense' && a.action === 'created' && a.summary.includes(e.title)
+    );
+    if (!hasAudit) {
+      const payer = memberMap.get(e.paid_by_member_id);
+      entries.push({
+        id: `exp-${e.id}`,
+        timestamp: e.created_at || e.expense_date,
+        message: `${payer?.name ?? 'Member'} added ${e.title} ${formatMoney(
+          e.amount_cents,
+          trip.base_currency
+        )}`,
+        kind: 'expense',
+      });
+    }
   }
 
   for (const st of settlements) {

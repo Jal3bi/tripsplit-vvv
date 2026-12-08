@@ -67,9 +67,10 @@ create table if not exists public.expenses (
   ),
   expense_date timestamptz not null,
   paid_by_member_id uuid not null references public.members(id) on delete cascade,
-  split_type text not null default 'equal' check (split_type in ('equal', 'exact')),
+  split_type text not null default 'equal' check (split_type in ('equal', 'exact', 'percentage', 'shares')),
   is_fixed_advance boolean not null default false,
   notes text null,
+  receipt_url text null,
   created_by_member_id uuid null references public.members(id) on delete set null,
   version integer not null default 1,
   created_at timestamptz not null default now(),
@@ -98,6 +99,17 @@ create table if not exists public.settlement_payments (
   note text null
 );
 
+-- 7. AUDIT LOGS TABLE (Edit & delete history)
+create table if not exists public.audit_logs (
+  id uuid primary key default gen_random_uuid(),
+  trip_id uuid not null references public.trips(id) on delete cascade,
+  actor_name text not null,
+  action text not null check (action in ('created', 'edited', 'deleted', 'joined', 'left', 'settled', 'reopened')),
+  entity_type text not null check (entity_type in ('trip', 'stop', 'expense', 'member', 'settlement')),
+  summary text not null,
+  created_at timestamptz not null default now()
+);
+
 -- Indexes for performance
 create index if not exists idx_trips_join_code on public.trips(join_code);
 create index if not exists idx_members_trip_id on public.members(trip_id);
@@ -105,6 +117,7 @@ create index if not exists idx_stops_trip_order on public.stops(trip_id, order_i
 create index if not exists idx_expenses_trip_date on public.expenses(trip_id, expense_date);
 create index if not exists idx_splits_expense_id on public.expense_splits(expense_id);
 create index if not exists idx_settlement_trip_id on public.settlement_payments(trip_id);
+create index if not exists idx_audit_trip_created on public.audit_logs(trip_id, created_at desc);
 
 -- Row Level Security (Open collaborative link-based access for hackathon multi-user UX)
 alter table public.trips enable row level security;
@@ -113,6 +126,7 @@ alter table public.stops enable row level security;
 alter table public.expenses enable row level security;
 alter table public.expense_splits enable row level security;
 alter table public.settlement_payments enable row level security;
+alter table public.audit_logs enable row level security;
 
 create policy "Public trip access" on public.trips for all using (true) with check (true);
 create policy "Public member access" on public.members for all using (true) with check (true);
@@ -120,6 +134,7 @@ create policy "Public stop access" on public.stops for all using (true) with che
 create policy "Public expense access" on public.expenses for all using (true) with check (true);
 create policy "Public split access" on public.expense_splits for all using (true) with check (true);
 create policy "Public settlement access" on public.settlement_payments for all using (true) with check (true);
+create policy "Public audit access" on public.audit_logs for all using (true) with check (true);
 
 -- Enable Supabase Realtime for collaborative live updates
 alter publication supabase_realtime add table public.trips;
@@ -128,3 +143,4 @@ alter publication supabase_realtime add table public.stops;
 alter publication supabase_realtime add table public.expenses;
 alter publication supabase_realtime add table public.expense_splits;
 alter publication supabase_realtime add table public.settlement_payments;
+alter publication supabase_realtime add table public.audit_logs;

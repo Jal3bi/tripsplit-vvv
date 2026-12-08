@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 116">
+  <defs>
+    <clipPath id="l"><polygon points="0,0 64,0 32,116 0,116"/></clipPath>
+    <clipPath id="r"><polygon points="70,0 100,0 100,116 38,116"/></clipPath>
+  </defs>
+  <path d="M50 6 C25.7 6 6 25.7 6 50 C6 79.5 50 110 50 110 C50 110 94 79.5 94 50 C94 25.7 74.3 6 50 6 Z" fill="#1A2340" clip-path="url(#l)"/>
+  <path d="M50 6 C25.7 6 6 25.7 6 50 C6 79.5 50 110 50 110 C50 110 94 79.5 94 50 C94 25.7 74.3 6 50 6 Z" fill="#FF5A5F" clip-path="url(#r)"/>
+  <circle cx="50" cy="48" r="15.5" fill="none" stroke="#ffffff" stroke-width="6.5"/>
+  <line x1="67" y1="4" x2="35" y2="112" stroke="#ffffff" stroke-width="6.5" stroke-linecap="round"/>
+</svg>

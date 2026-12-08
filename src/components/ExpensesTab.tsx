@@ -5,20 +5,25 @@ import {
   AlertCircle,
   BookmarkCheck,
   Calendar,
+  Camera,
   Edit3,
   Filter,
+  Image as ImageIcon,
   Lock,
   Plus,
   Receipt,
   ShieldAlert,
   Trash2,
   Users,
+  X,
 } from 'lucide-react';
 import {
   CATEGORY_META,
   CURRENCY_META,
   checkMemberEligibility,
   computeEqualSplitCents,
+  computePercentageSplitCents,
+  computeSharesSplitCents,
   formatMoney,
   fromCents,
   toCents,
@@ -47,13 +52,16 @@ interface ExpensesTabProps {
     splitType: SplitType;
     isFixedAdvance: boolean;
     notes: string | null;
+    receiptUrl: string | null;
+    previousTitle?: string;
+    previousAmountCents?: number;
     splits: Array<{
       memberId: string;
       amountCents: number;
       isExplicitOverride: boolean;
     }>;
   }) => Promise<void>;
-  onDeleteExpense: (expenseId: string) => Promise<void>;
+  onDeleteExpense: (exp: ExpenseWithSplits) => Promise<void>;
 }
 
 const CATEGORIES: ExpenseCategory[] = [
@@ -74,6 +82,38 @@ function toDatetimeLocal(iso: string): string {
   )}:${pad(d.getMinutes())}`;
 }
 
+/**
+ * Compresses an uploaded receipt image client-side so it fits cleanly in DB/localStorage.
+ */
+async function compressReceiptImage(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Failed to read image file'));
+    reader.onload = () => {
+      const img = new window.Image();
+      img.onerror = () => reject(new Error('Invalid image file'));
+      img.onload = () => {
+        const maxWidth = 900;
+        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+        const w = Math.round(img.width * scale);
+        const h = Math.round(img.height * scale);
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(String(reader.result));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', 0.72));
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 export function ExpensesTab({
   trip,
   members,
@@ -91,6 +131,10 @@ export function ExpensesTab({
   );
   const [modalOpen, setModalOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState<ExpenseWithSplits | null>(null);
+  const [lightboxReceipt, setLightboxReceipt] = useState<{
+    title: string;
+    url: string;
+  } | null>(null);
 
   const [title, setTitle] = useState('');
   const [amountInput, setAmountInput] = useState('');
@@ -100,9 +144,14 @@ export function ExpensesTab({
   const [splitType, setSplitType] = useState<SplitType>('equal');
   const [isFixedAdvance, setIsFixedAdvance] = useState(false);
   const [notes, setNotes] = useState('');
+  const [receiptUrl, setReceiptUrl] = useState<string | null>(null);
+  const [compressingPhoto, setCompressingPhoto] = useState(false);
+
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [overriddenIds, setOverriddenIds] = useState<string[]>([]);
   const [exactInputs, setExactInputs] = useState<Record<string, string>>({});
+  const [percentInputs, setPercentInputs] = useState<Record<string, string>>({});
+  const [shareInputs, setShareInputs] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -138,6 +187,25 @@ export function ExpensesTab({
     return map;
   }, [members, effectiveExpenseIso]);
 
+  function seedDefaultPercentagesAndShares(selIds: string[]) {
+    const n = Math.max(1, selIds.length);
+    const pctMap: Record<string, string> = {};
+    const shrMap: Record<string, string> = {};
+    const basePct = Math.floor((100 / n) * 100) / 100;
+    let usedPct = 0;
+    selIds.forEach((id, idx) => {
+      if (idx === selIds.length - 1) {
+        pctMap[id] = String(Math.round((100 - usedPct) * 100) / 100);
+      } else {
+        pctMap[id] = String(basePct);
+        usedPct += basePct;
+      }
+      shrMap[id] = '1';
+    });
+    setPercentInputs(pctMap);
+    setShareInputs(shrMap);
+  }
+
   function openAddModal(presetFixed = false) {
     const defaultDateIso =
       trip.is_demo
@@ -152,12 +220,14 @@ export function ExpensesTab({
     setSplitType('equal');
     setIsFixedAdvance(presetFixed);
     setNotes('');
+    setReceiptUrl(null);
     setOverriddenIds([]);
     const eligible = members
       .filter((m) => checkMemberEligibility(m, defaultDateIso).eligible)
       .map((m) => m.id);
     setSelectedIds(eligible);
     setExactInputs({});
+    seedDefaultPercentagesAndShares(eligible);
     setErrorMsg(null);
     setModalOpen(true);
   }
@@ -172,18 +242,28 @@ export function ExpensesTab({
     setSplitType(exp.split_type);
     setIsFixedAdvance(exp.is_fixed_advance);
     setNotes(exp.notes ?? '');
+    setReceiptUrl(exp.receipt_url ?? null);
 
     const sel = exp.splits.filter((s) => s.amount_cents > 0).map((s) => s.member_id);
     const ovr = exp.splits
       .filter((s) => s.is_explicit_override)
       .map((s) => s.member_id);
     const exactMap: Record<string, string> = {};
+    const pctMap: Record<string, string> = {};
+    const shrMap: Record<string, string> = {};
     for (const s of exp.splits) {
       exactMap[s.member_id] = String(fromCents(s.amount_cents));
+      pctMap[s.member_id] =
+        exp.amount_cents > 0
+          ? String(Math.round((s.amount_cents / exp.amount_cents) * 10000) / 100)
+          : '0';
+      shrMap[s.member_id] = s.amount_cents > 0 ? '1' : '0';
     }
     setSelectedIds(sel);
     setOverriddenIds(ovr);
     setExactInputs(exactMap);
+    setPercentInputs(pctMap);
+    setShareInputs(shrMap);
     setErrorMsg(null);
     setModalOpen(true);
   }
@@ -251,6 +331,37 @@ export function ExpensesTab({
     };
   }, [selectedIds, exactInputs, totalCents]);
 
+  const percentValidation = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const id of selectedIds) {
+      map[id] = Number(percentInputs[id] || 0);
+    }
+    return computePercentageSplitCents(totalCents, map, paidById);
+  }, [selectedIds, percentInputs, totalCents, paidById]);
+
+  const sharesValidation = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const id of selectedIds) {
+      map[id] = Number(shareInputs[id] ?? 1);
+    }
+    return computeSharesSplitCents(totalCents, map, paidById);
+  }, [selectedIds, shareInputs, totalCents, paidById]);
+
+  async function handleReceiptUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setCompressingPhoto(true);
+    setErrorMsg(null);
+    try {
+      const dataUrl = await compressReceiptImage(file);
+      setReceiptUrl(dataUrl);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to attach receipt');
+    } finally {
+      setCompressingPhoto(false);
+    }
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!title.trim()) {
@@ -283,7 +394,7 @@ export function ExpensesTab({
         amountCents: computed[memberId] ?? 0,
         isExplicitOverride: overriddenIds.includes(memberId),
       }));
-    } else {
+    } else if (splitType === 'exact') {
       if (!exactValidation.valid) {
         setErrorMsg(
           `Exact split amounts must add up to ${formatMoney(
@@ -301,6 +412,28 @@ export function ExpensesTab({
         amountCents: exactValidation.map[memberId] ?? 0,
         isExplicitOverride: overriddenIds.includes(memberId),
       }));
+    } else if (splitType === 'percentage') {
+      if (!percentValidation.valid) {
+        setErrorMsg(
+          `Percentages must total 100% (currently ${percentValidation.totalPercent}%).`
+        );
+        return;
+      }
+      finalSplits = selectedIds.map((memberId) => ({
+        memberId,
+        amountCents: percentValidation.splits[memberId] ?? 0,
+        isExplicitOverride: overriddenIds.includes(memberId),
+      }));
+    } else {
+      if (!sharesValidation.valid) {
+        setErrorMsg('Total shares must be greater than 0.');
+        return;
+      }
+      finalSplits = selectedIds.map((memberId) => ({
+        memberId,
+        amountCents: sharesValidation.splits[memberId] ?? 0,
+        isExplicitOverride: overriddenIds.includes(memberId),
+      }));
     }
 
     setSaving(true);
@@ -316,6 +449,9 @@ export function ExpensesTab({
         splitType,
         isFixedAdvance,
         notes: notes.trim() || null,
+        receiptUrl,
+        previousTitle: editingExpense?.title,
+        previousAmountCents: editingExpense?.amount_cents,
         splits: finalSplits,
       });
       setModalOpen(false);
@@ -335,7 +471,8 @@ export function ExpensesTab({
             Shared Expenses
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Late-joiner &amp; early-leaver rules are enforced automatically by expense date.
+            Supports Equal, Exact, Percentage (%), and Shares splits with receipt photos &amp;
+            late-joiner rules.
           </p>
         </div>
 
@@ -428,6 +565,14 @@ export function ExpensesTab({
             const excludedMembers = members.filter(
               (m) => !exp.splits.some((s) => s.member_id === m.id && s.amount_cents > 0)
             );
+            const splitLabel =
+              exp.split_type === 'equal'
+                ? 'Equal split'
+                : exp.split_type === 'percentage'
+                  ? 'Percentage split'
+                  : exp.split_type === 'shares'
+                    ? 'Shares split'
+                    : 'Exact split';
 
             return (
               <div
@@ -448,8 +593,22 @@ export function ExpensesTab({
                         </span>
                       )}
                       <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                        {exp.split_type === 'equal' ? 'Equal split' : 'Exact split'}
+                        {splitLabel}
                       </span>
+                      {exp.receipt_url && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setLightboxReceipt({
+                              title: exp.title,
+                              url: exp.receipt_url!,
+                            })
+                          }
+                          className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#181C62] hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-300"
+                        >
+                          <ImageIcon className="h-3 w-3" /> View Receipt
+                        </button>
+                      )}
                     </div>
 
                     <h3 className="text-base font-bold text-slate-900 dark:text-white">
@@ -552,7 +711,7 @@ export function ExpensesTab({
                         </button>
                         <button
                           type="button"
-                          onClick={() => onDeleteExpense(exp.id)}
+                          onClick={() => onDeleteExpense(exp)}
                           className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/60"
                           title="Delete expense"
                         >
@@ -568,6 +727,38 @@ export function ExpensesTab({
         </div>
       )}
 
+      {/* Receipt Lightbox Modal */}
+      {lightboxReceipt && (
+        <div
+          onClick={() => setLightboxReceipt(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="max-w-lg rounded-2xl border border-slate-700 bg-white p-4 shadow-2xl dark:bg-slate-900"
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                Receipt — {lightboxReceipt.title}
+              </h4>
+              <button
+                type="button"
+                onClick={() => setLightboxReceipt(null)}
+                className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={lightboxReceipt.url}
+              alt={`Receipt for ${lightboxReceipt.title}`}
+              className="max-h-[70vh] w-full rounded-xl object-contain"
+            />
+          </div>
+        </div>
+      )}
+
       {/* Add / Edit Expense Modal */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/60 p-4 backdrop-blur-sm">
@@ -576,8 +767,7 @@ export function ExpensesTab({
               {editingExpense ? 'Edit Expense' : 'Add Shared Expense'}
             </h3>
             <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              Deterministic cent-exact math automatically protects against rounding errors and
-              late-joiner charges.
+              Deterministic cent-exact math handles equal, exact, percentage, and share splits.
             </p>
 
             <form onSubmit={handleSubmit} className="mt-4 space-y-4">
@@ -686,35 +876,34 @@ export function ExpensesTab({
                 />
               </label>
 
-              {/* Split Type Switcher */}
+              {/* Split Type Switcher: Equal | Exact | Percentage | Shares */}
               <div>
-                <div className="mb-2 flex items-center justify-between">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                   <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Split Among Members
                   </label>
-                  <div className="inline-flex rounded-xl bg-slate-100 p-0.5 dark:bg-slate-800">
-                    <button
-                      type="button"
-                      onClick={() => setSplitType('equal')}
-                      className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
-                        splitType === 'equal'
-                          ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white'
-                          : 'text-slate-600 dark:text-slate-400'
-                      }`}
-                    >
-                      Equal Split
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSplitType('exact')}
-                      className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
-                        splitType === 'exact'
-                          ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white'
-                          : 'text-slate-600 dark:text-slate-400'
-                      }`}
-                    >
-                      Exact Amounts
-                    </button>
+                  <div className="inline-flex flex-wrap rounded-xl bg-slate-100 p-0.5 dark:bg-slate-800">
+                    {(
+                      [
+                        { key: 'equal', label: 'Equal' },
+                        { key: 'exact', label: 'Exact' },
+                        { key: 'percentage', label: '%' },
+                        { key: 'shares', label: 'Shares' },
+                      ] as Array<{ key: SplitType; label: string }>
+                    ).map((mode) => (
+                      <button
+                        key={mode.key}
+                        type="button"
+                        onClick={() => setSplitType(mode.key)}
+                        className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                          splitType === mode.key
+                            ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white'
+                            : 'text-slate-600 dark:text-slate-400'
+                        }`}
+                      >
+                        {mode.label}
+                      </button>
+                    ))}
                   </div>
                 </div>
 
@@ -758,7 +947,7 @@ export function ExpensesTab({
                               </span>
                               {m.id === paidById && (
                                 <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
-                                  Payer (own share deducted)
+                                  Payer
                                 </span>
                               )}
                               {elig.reason === 'late_joiner' && (
@@ -797,13 +986,15 @@ export function ExpensesTab({
                           </div>
                         </div>
 
-                        {splitType === 'equal' ? (
+                        {splitType === 'equal' && (
                           <span className="font-mono text-xs font-semibold text-slate-700 tabular-nums dark:text-slate-300">
                             {isChecked && equalPreview[m.id] !== undefined
                               ? formatMoney(equalPreview[m.id], trip.base_currency)
                               : '—'}
                           </span>
-                        ) : (
+                        )}
+
+                        {splitType === 'exact' && (
                           <div className="flex items-center gap-1">
                             <span className="text-xs text-slate-400">{currencySymbol}</span>
                             <input
@@ -821,6 +1012,63 @@ export function ExpensesTab({
                               placeholder="0.00"
                               className="w-24 rounded-lg border border-slate-300 bg-white px-2 py-1 text-right font-mono text-xs font-semibold text-slate-900 outline-none focus:border-[#FF5A5F] disabled:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:disabled:bg-slate-800/40"
                             />
+                          </div>
+                        )}
+
+                        {splitType === 'percentage' && (
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono text-[11px] text-slate-400 tabular-nums">
+                              {isChecked && percentValidation.splits[m.id] !== undefined
+                                ? formatMoney(percentValidation.splits[m.id], trip.base_currency)
+                                : '—'}
+                            </span>
+                            <div className="flex items-center gap-1">
+                              <input
+                                type="number"
+                                step="0.1"
+                                min="0"
+                                max="100"
+                                disabled={!isChecked}
+                                value={percentInputs[m.id] ?? ''}
+                                onChange={(e) =>
+                                  setPercentInputs((prev) => ({
+                                    ...prev,
+                                    [m.id]: e.target.value,
+                                  }))
+                                }
+                                placeholder="0"
+                                className="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-right font-mono text-xs font-semibold text-slate-900 outline-none focus:border-[#FF5A5F] disabled:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                              />
+                              <span className="text-xs text-slate-400">%</span>
+                            </div>
+                          </div>
+                        )}
+
+                        {splitType === 'shares' && (
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono text-[11px] text-slate-400 tabular-nums">
+                              {isChecked && sharesValidation.splits[m.id] !== undefined
+                                ? formatMoney(sharesValidation.splits[m.id], trip.base_currency)
+                                : '—'}
+                            </span>
+                            <div className="flex items-center gap-1">
+                              <input
+                                type="number"
+                                step="0.5"
+                                min="0"
+                                disabled={!isChecked}
+                                value={shareInputs[m.id] ?? '1'}
+                                onChange={(e) =>
+                                  setShareInputs((prev) => ({
+                                    ...prev,
+                                    [m.id]: e.target.value,
+                                  }))
+                                }
+                                placeholder="1"
+                                className="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-right font-mono text-xs font-semibold text-slate-900 outline-none focus:border-[#FF5A5F] disabled:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                              />
+                              <span className="text-xs text-slate-400">×</span>
+                            </div>
                           </div>
                         )}
                       </div>
@@ -850,20 +1098,88 @@ export function ExpensesTab({
                     </span>
                   </div>
                 )}
+
+                {splitType === 'percentage' && (
+                  <div
+                    className={`mt-2 flex items-center justify-between rounded-xl px-3 py-1.5 text-xs font-semibold ${
+                      percentValidation.valid
+                        ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                        : 'bg-orange-50 text-orange-800 dark:bg-orange-950/60 dark:text-orange-300'
+                    }`}
+                  >
+                    <span>Total percentage: {percentValidation.totalPercent}% / 100%</span>
+                    <span>
+                      {percentValidation.valid ? 'Ready to split' : 'Must equal 100%'}
+                    </span>
+                  </div>
+                )}
+
+                {splitType === 'shares' && (
+                  <div className="mt-2 flex items-center justify-between rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                    <span>Total shares: {sharesValidation.totalShares}×</span>
+                    <span>Proportional cent-exact split</span>
+                  </div>
+                )}
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Notes
-                </label>
-                <input
-                  type="text"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Optional receipt ref or context..."
-                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                />
+              {/* Notes & Receipt Photo Attachment */}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Notes
+                  </label>
+                  <input
+                    type="text"
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="Optional bill ref or context..."
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Receipt Photo (Optional)
+                  </label>
+                  <div className="mt-1 flex items-center gap-2">
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
+                      <Camera className="h-3.5 w-3.5 text-[#FF5A5F]" />
+                      {compressingPhoto
+                        ? 'Compressing...'
+                        : receiptUrl
+                          ? 'Replace Photo'
+                          : 'Attach Receipt'}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleReceiptUpload}
+                        className="hidden"
+                      />
+                    </label>
+                    {receiptUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setReceiptUrl(null)}
+                        className="rounded-lg p-1.5 text-xs text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/60"
+                        title="Remove receipt"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
               </div>
+
+              {receiptUrl && (
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-2 dark:border-slate-800 dark:bg-slate-800/50">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={receiptUrl}
+                    alt="Receipt preview"
+                    className="max-h-36 w-full rounded-lg object-contain"
+                  />
+                </div>
+              )}
 
               <div className="flex justify-end gap-2 pt-2">
                 <button
@@ -875,7 +1191,7 @@ export function ExpensesTab({
                 </button>
                 <button
                   type="submit"
-                  disabled={saving}
+                  disabled={saving || compressingPhoto}
                   className="rounded-xl bg-[#FF5A5F] px-5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#e14b50] disabled:opacity-50"
                 >
                   {saving ? 'Saving...' : editingExpense ? 'Update Expense' : 'Save Expense'}

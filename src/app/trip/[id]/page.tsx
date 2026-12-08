@@ -416,6 +416,7 @@ export default function TripWorkspacePage() {
                 tripId: trip.id,
                 ...payload,
                 existingStops: stops,
+                actorName: actingMember?.name,
               });
               await loadBundle(true);
             }}
@@ -428,7 +429,8 @@ export default function TripWorkspacePage() {
               await loadBundle(true);
             }}
             onDeleteStop={async (stopId) => {
-              await deleteStop(trip.id, stopId);
+              const target = stops.find((s) => s.id === stopId);
+              await deleteStop(trip.id, stopId, target?.name, actingMember?.name);
               await loadBundle(true);
             }}
           />
@@ -445,11 +447,20 @@ export default function TripWorkspacePage() {
                 tripId: trip.id,
                 ...payload,
                 createdByMemberId: actingMember?.id ?? null,
+                actorName: actingMember?.name,
+                currencyCode: trip.base_currency,
               });
               await loadBundle(true);
             }}
-            onDeleteExpense={async (expenseId) => {
-              await deleteExpense(trip.id, expenseId);
+            onDeleteExpense={async (exp) => {
+              await deleteExpense(
+                trip.id,
+                exp.id,
+                exp.title,
+                exp.amount_cents,
+                trip.base_currency,
+                actingMember?.name
+              );
               await loadBundle(true);
             }}
           />
@@ -472,12 +483,19 @@ export default function TripWorkspacePage() {
                 joinedAtIso: payload.joinedAtIso,
                 upiId: payload.upiId,
                 existingCount: members.length,
+                actorName: actingMember?.name,
               });
               selectActor(created.id);
               await loadBundle(true);
             }}
             onUpdateMember={async (payload) => {
-              await updateMemberStatus({ tripId: trip.id, ...payload });
+              const target = members.find((m) => m.id === payload.memberId);
+              await updateMemberStatus({
+                tripId: trip.id,
+                ...payload,
+                memberName: target?.name,
+                actorName: actingMember?.name,
+              });
               await loadBundle(true);
             }}
           />
@@ -490,10 +508,11 @@ export default function TripWorkspacePage() {
             stops={stops}
             expenses={expenses}
             settlements={settlements}
+            auditLogs={bundle.auditLogs ?? []}
             analysis={analysis}
             actingMember={actingMember}
             onToggleTripStatus={async (nextStatus) => {
-              await setTripClosedStatus(trip.id, nextStatus);
+              await setTripClosedStatus(trip.id, nextStatus, actingMember?.name);
               await loadBundle(true);
             }}
             onRecordPayment={async (payload) => {

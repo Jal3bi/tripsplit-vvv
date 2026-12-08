@@ -15,7 +15,7 @@ export type ExpenseCategory =
   | 'shopping'
   | 'other';
 
-export type SplitType = 'equal' | 'exact';
+export type SplitType = 'equal' | 'exact' | 'percentage' | 'shares';
 export type MemberRole = 'admin' | 'member';
 export type MemberStatus = 'active' | 'left';
 export type TripStatus = 'active' | 'closed';
@@ -86,6 +86,7 @@ export interface Expense {
   split_type: SplitType;
   is_fixed_advance: boolean;
   notes: string | null;
+  receipt_url?: string | null;
   created_by_member_id: string | null;
   version: number;
   created_at: string;
@@ -107,12 +108,23 @@ export interface SettlementPayment {
   note: string | null;
 }
 
+export interface AuditLogRecord {
+  id: string;
+  trip_id: string;
+  actor_name: string;
+  action: 'created' | 'edited' | 'deleted' | 'joined' | 'left' | 'settled' | 'reopened';
+  entity_type: 'trip' | 'stop' | 'expense' | 'member' | 'settlement';
+  summary: string;
+  created_at: string;
+}
+
 export interface TripBundle {
   trip: Trip;
   members: Member[];
   stops: Stop[];
   expenses: ExpenseWithSplits[];
   settlements: SettlementPayment[];
+  auditLogs?: AuditLogRecord[];
 }
 
 export interface MemberFinancialSummary {
