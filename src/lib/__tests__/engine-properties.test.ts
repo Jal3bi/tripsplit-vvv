@@ -54,7 +54,9 @@ describe('Engine invariants & edge cases', () => {
       status: 'left',
       left_at: '2026-12-05T09:00:00.000Z',
     };
-    expect(checkMemberEligibility(departing, '2026-12-05T22:00:00.000Z').eligible).toBe(true);
+    expect(checkMemberEligibility(departing, '2026-12-05T22:00:00.000Z').eligible).toBe(
+      true
+    );
     expect(checkMemberEligibility(departing, '2026-12-06T00:00:00.000Z')).toEqual({
       eligible: false,
       reason: 'left_early',

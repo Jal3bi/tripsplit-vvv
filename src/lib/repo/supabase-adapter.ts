@@ -176,9 +176,7 @@ export function createSupabaseRepository(
       const patch: Partial<Member> = {
         status: input.status,
         left_at:
-          input.status === 'left'
-            ? input.leftAtIso ?? new Date().toISOString()
-            : null,
+          input.status === 'left' ? (input.leftAtIso ?? new Date().toISOString()) : null,
       };
       if (input.joinedAtIso) patch.joined_at = input.joinedAtIso;
       if (input.role) patch.role = input.role;
@@ -296,7 +294,10 @@ export function createSupabaseRepository(
       if (error) throw new RepoError('NETWORK', error.message, error);
     },
 
-    async setTripClosedStatus(tripId: string, status: 'active' | 'closed'): Promise<void> {
+    async setTripClosedStatus(
+      tripId: string,
+      status: 'active' | 'closed'
+    ): Promise<void> {
       const now = new Date().toISOString();
       const closedAt = status === 'closed' ? now : null;
       const { error } = await supabase

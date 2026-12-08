@@ -49,7 +49,10 @@ export function TripAwardsAndActivity({
                       className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-slate-800/60"
                     >
                       <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                        <Icon aria-hidden="true" className="h-3.5 w-3.5 text-brand-coral" />
+                        <Icon
+                          aria-hidden="true"
+                          className="h-3.5 w-3.5 text-brand-coral"
+                        />
                         {a.title}
                       </div>
                       <div className="mt-1 text-sm font-extrabold text-brand-navy dark:text-white">
@@ -74,10 +77,11 @@ export function TripAwardsAndActivity({
                 />
                 <span>
                   <strong>Route Carbon Footprint:</strong>{' '}
-                  {carbon.totalDistanceKm.toLocaleString()} km across {carbon.legCount} legs ·{' '}
-                  <strong className="font-mono">{carbon.co2PerPersonKg} kg CO₂</strong> per
-                  person (<span className="font-mono">{carbon.totalCo2Kg} kg</span> group
-                  total)
+                  {carbon.totalDistanceKm.toLocaleString()} km across {carbon.legCount}{' '}
+                  legs ·{' '}
+                  <strong className="font-mono">{carbon.co2PerPersonKg} kg CO₂</strong>{' '}
+                  per person (<span className="font-mono">{carbon.totalCo2Kg} kg</span>{' '}
+                  group total)
                 </span>
               </div>
               {carbon.savedVsCarKg > 0 && (

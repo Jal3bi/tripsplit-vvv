@@ -63,8 +63,8 @@ export const GroupTab = memo(function GroupTab({
               Trip Members ({members.length})
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Join &amp; exit timestamps govern default expense splitting. Only the Trip Admin
-              can manage roles or mark members as left.
+              Join &amp; exit timestamps govern default expense splitting. Only the Trip
+              Admin can manage roles or mark members as left.
             </p>
           </div>
 
@@ -91,8 +91,11 @@ export const GroupTab = memo(function GroupTab({
                         </span>
                         {m.role === 'admin' ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-brand-navy dark:bg-indigo-950/70 dark:text-indigo-300">
-                            <Crown aria-hidden="true" className="h-3 w-3 text-brand-orange" /> Trip
-                            Admin
+                            <Crown
+                              aria-hidden="true"
+                              className="h-3 w-3 text-brand-orange"
+                            />{' '}
+                            Trip Admin
                           </span>
                         ) : (
                           <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
@@ -214,8 +217,8 @@ export const GroupTab = memo(function GroupTab({
               Mark {leavingMember.name} as Left
             </h3>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              {leavingMember.name} will remain in historical splits before this timestamp, but
-              will automatically be excluded from expenses dated after leaving.
+              {leavingMember.name} will remain in historical splits before this timestamp,
+              but will automatically be excluded from expenses dated after leaving.
             </p>
             <form onSubmit={confirmMarkLeft} className="mt-4 space-y-4">
               <div>

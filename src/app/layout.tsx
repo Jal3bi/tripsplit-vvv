@@ -42,7 +42,7 @@ const themeInitScript = `
     var t = localStorage.getItem('tripsplit_theme');
     var dark = t === 'dark' || (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
     if (dark) document.documentElement.classList.add('dark');
-  } catch (e) {}
+  } catch { /* ignore restricted storage during SSR/private browsing */ }
 `;
 
 export default function RootLayout({

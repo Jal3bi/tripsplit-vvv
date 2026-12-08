@@ -1,9 +1,4 @@
-import type {
-  ExpenseCategory,
-  Member,
-  Stop,
-  TravelMode,
-} from '../types';
+import type { ExpenseCategory, Member, Stop, TravelMode } from '../types';
 import { toCents } from './splits';
 
 export const CURRENCY_META: Record<
@@ -46,8 +41,7 @@ export const CATEGORY_META: Record<
   activities: {
     label: 'Activities',
     color: '#FF5A5F',
-    bgClass:
-      'bg-rose-50 border-rose-200 dark:bg-rose-950/50 dark:border-rose-800',
+    bgClass: 'bg-rose-50 border-rose-200 dark:bg-rose-950/50 dark:border-rose-800',
     textClass: 'text-rose-700 dark:text-rose-300',
   },
   shopping: {
@@ -60,8 +54,7 @@ export const CATEGORY_META: Record<
   other: {
     label: 'Other',
     color: '#64748B',
-    bgClass:
-      'bg-slate-100 border-slate-200 dark:bg-slate-800 dark:border-slate-700',
+    bgClass: 'bg-slate-100 border-slate-200 dark:bg-slate-800 dark:border-slate-700',
     textClass: 'text-slate-700 dark:text-slate-300',
   },
 };
@@ -73,7 +66,12 @@ export const TRAVEL_MODE_META: Record<
   car: { label: 'Car / Cab', speedKmh: 55, color: '#2563EB', co2KgPerPassengerKm: 0.12 },
   bus: { label: 'Bus', speedKmh: 45, color: '#EA580C', co2KgPerPassengerKm: 0.089 },
   train: { label: 'Train', speedKmh: 72, color: '#0D9488', co2KgPerPassengerKm: 0.035 },
-  flight: { label: 'Flight', speedKmh: 650, color: '#7C3AED', co2KgPerPassengerKm: 0.255 },
+  flight: {
+    label: 'Flight',
+    speedKmh: 650,
+    color: '#7C3AED',
+    co2KgPerPassengerKm: 0.255,
+  },
   bike: {
     label: 'Bike / Two-Wheeler',
     speedKmh: 42,
@@ -207,7 +205,17 @@ const CATEGORY_KEYWORDS: Array<{ category: ExpenseCategory; words: string[] }> =
   },
   {
     category: 'stay',
-    words: ['hotel', 'hostel', 'stay', 'room', 'airbnb', 'resort', 'haveli', 'lodge', 'camp'],
+    words: [
+      'hotel',
+      'hostel',
+      'stay',
+      'room',
+      'airbnb',
+      'resort',
+      'haveli',
+      'lodge',
+      'camp',
+    ],
   },
   {
     category: 'transport',
@@ -308,7 +316,10 @@ export function parseQuickExpenseInput(
     const bareStopRegex = new RegExp(`(?:^|\\s)${escapedStop}(?=\\s|$)`, 'i');
     if (bareStopRegex.test(remainder)) {
       stopId = s.id;
-      const withoutStop = remainder.replace(bareStopRegex, ' ').replace(/\s+/g, ' ').trim();
+      const withoutStop = remainder
+        .replace(bareStopRegex, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
       if (withoutStop.length >= 2) {
         remainder = withoutStop;
       }

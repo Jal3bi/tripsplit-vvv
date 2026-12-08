@@ -1,12 +1,6 @@
 'use client';
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useState,
-} from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { Moon, Sun } from 'lucide-react';
 
 type Theme = 'light' | 'dark';
@@ -31,14 +25,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const stored = window.localStorage.getItem(STORAGE_KEY) as Theme | null;
     const prefersDark =
-      window.matchMedia &&
-      window.matchMedia('(prefers-color-scheme: dark)').matches;
+      window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
     const initial: Theme =
-      stored === 'dark' || stored === 'light'
-        ? stored
-        : prefersDark
-          ? 'dark'
-          : 'light';
+      stored === 'dark' || stored === 'light' ? stored : prefersDark ? 'dark' : 'light';
     setThemeState(initial);
     document.documentElement.classList.toggle('dark', initial === 'dark');
   }, []);
@@ -83,9 +72,7 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
       ) : (
         <Moon className="h-3.5 w-3.5 text-brand-navy" />
       )}
-      {!compact && (
-        <span className="hidden sm:inline">{isDark ? 'Light' : 'Dark'}</span>
-      )}
+      {!compact && <span className="hidden sm:inline">{isDark ? 'Light' : 'Dark'}</span>}
     </button>
   );
 }

@@ -52,7 +52,11 @@ interface AuthSeatModalProps {
   trip: Trip;
   members: Member[];
   onClose: () => void;
-  onSignedIn: (memberId: string, memberName: string, welcomeText: string) => Promise<void> | void;
+  onSignedIn: (
+    memberId: string,
+    memberName: string,
+    welcomeText: string
+  ) => Promise<void> | void;
 }
 
 export function AuthSeatModal({
@@ -85,7 +89,9 @@ export function AuthSeatModal({
     if (!trip.is_demo && !/^\d{4}$/.test(state.guestPin.trim())) {
       dispatch({
         type: 'PATCH',
-        patch: { authErr: 'Please choose a 4-digit personal PIN to protect your member seat.' },
+        patch: {
+          authErr: 'Please choose a 4-digit personal PIN to protect your member seat.',
+        },
       });
       return;
     }
@@ -130,7 +136,9 @@ export function AuthSeatModal({
         const secs = Math.ceil((state.pinLockedUntil - Date.now()) / 1000);
         dispatch({
           type: 'PATCH',
-          patch: { authErr: `Too many failed PIN attempts. Wait ${secs}s before trying again.` },
+          patch: {
+            authErr: `Too many failed PIN attempts. Wait ${secs}s before trying again.`,
+          },
         });
         return;
       }
@@ -182,7 +190,12 @@ export function AuthSeatModal({
     Boolean(selectedClaimMember?.has_pin || selectedClaimMember?.passcode);
 
   return (
-    <Modal open={open} onClose={onClose} titleId="auth-modal-title" maxWidthClassName="max-w-md">
+    <Modal
+      open={open}
+      onClose={onClose}
+      titleId="auth-modal-title"
+      maxWidthClassName="max-w-md"
+    >
       <h2
         id="auth-modal-title"
         className="font-display text-xl font-bold text-brand-navy dark:text-white"
@@ -196,7 +209,9 @@ export function AuthSeatModal({
       <div className="mt-4 grid grid-cols-2 rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
         <button
           type="button"
-          onClick={() => dispatch({ type: 'PATCH', patch: { tab: 'join', authErr: null } })}
+          onClick={() =>
+            dispatch({ type: 'PATCH', patch: { tab: 'join', authErr: null } })
+          }
           className={`rounded-md py-1.5 text-xs font-semibold transition ${
             state.tab === 'join'
               ? 'bg-white text-brand-navy shadow-sm dark:bg-slate-700 dark:text-white'
@@ -371,8 +386,8 @@ export function AuthSeatModal({
 
           {trip.is_demo && (
             <p className="rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-              Demo Trip (RAJ101): Switch between Aman, Riya, Karan, and Neha without a PIN to
-              preview permissions. Real trips verify each member&apos;s 4-digit PIN.
+              Demo Trip (RAJ101): Switch between Aman, Riya, Karan, and Neha without a PIN
+              to preview permissions. Real trips verify each member&apos;s 4-digit PIN.
             </p>
           )}
 

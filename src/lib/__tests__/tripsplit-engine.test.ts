@@ -170,10 +170,12 @@ describe('TripSplit Deterministic Engine', () => {
       bundle.expenses,
       bundle.settlements
     );
-    expect(log.some((entry) => entry.message.includes('Neha joined the trip on Day 4'))).toBe(
+    expect(
+      log.some((entry) => entry.message.includes('Neha joined the trip on Day 4'))
+    ).toBe(true);
+    expect(log.some((entry) => entry.message.includes('Jaipur Hotel Booking'))).toBe(
       true
     );
-    expect(log.some((entry) => entry.message.includes('Jaipur Hotel Booking'))).toBe(true);
   });
 
   it('computes percentage and shares splits with exact cent conservation', () => {
@@ -231,9 +233,10 @@ describe('TripSplit Deterministic Engine', () => {
     const pushkar = bundle.stops.find((s) => s.name === 'Pushkar')!;
     pushkar.skipped_member_ids = [neha.id];
 
-    expect(
-      checkMemberEligibility(neha, '2026-12-04T11:00:00.000Z', pushkar)
-    ).toEqual({ eligible: false, reason: 'skipped_stop' });
+    expect(checkMemberEligibility(neha, '2026-12-04T11:00:00.000Z', pushkar)).toEqual({
+      eligible: false,
+      reason: 'skipped_stop',
+    });
 
     const analysis = analyzeTrip(bundle.trip, bundle.members, bundle.expenses);
     // Hotel (2 IOUs) + Dinner (2 IOUs) + Scooter (3 IOUs) = 7 raw IOUs -> 3 simplified transfers

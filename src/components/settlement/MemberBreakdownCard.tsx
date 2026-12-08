@@ -94,7 +94,10 @@ export function MemberBreakdownCard({
   const innerW = w - pad.left - pad.right;
   const innerH = h - pad.top - pad.bottom;
   const niceMax = computeNiceMaxCents(
-    Math.max(0, ...analysis.memberSummaries.flatMap((m) => [m.paidCents, m.consumedCents]))
+    Math.max(
+      0,
+      ...analysis.memberSummaries.flatMap((m) => [m.paidCents, m.consumedCents])
+    )
   );
   const slotW = innerW / Math.max(1, analysis.memberSummaries.length);
   const barW = Math.min(54, Math.max(16, slotW * 0.3));
@@ -207,7 +210,10 @@ export function MemberBreakdownCard({
 
           <div className="mt-1 flex items-center justify-center gap-6 text-xs font-semibold">
             <span className="inline-flex items-center gap-1.5 text-brand-orange">
-              <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-brand-orange" />
+              <span
+                aria-hidden="true"
+                className="h-2.5 w-2.5 rounded-sm bg-brand-orange"
+              />
               Consumed
             </span>
             <span className="inline-flex items-center gap-1.5 text-brand-navy-deep dark:text-zinc-300">

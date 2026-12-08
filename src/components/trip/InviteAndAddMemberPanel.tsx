@@ -136,7 +136,11 @@ export function InviteAndAddMemberPanel({
             {copiedLink ? 'Invite Link Copied!' : 'Copy Shareable Invite Link'}
           </button>
           <span className="sr-only" role="status" aria-live="polite">
-            {copiedLink ? 'Invite link copied to clipboard.' : copiedCode ? 'Join code copied.' : ''}
+            {copiedLink
+              ? 'Invite link copied to clipboard.'
+              : copiedCode
+                ? 'Join code copied.'
+                : ''}
           </span>
         </div>
       </div>
@@ -209,7 +213,9 @@ export function InviteAndAddMemberPanel({
                   autoComplete="new-password"
                   maxLength={4}
                   value={newPin}
-                  onChange={(e) => setNewPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                  onChange={(e) =>
+                    setNewPin(e.target.value.replace(/\D/g, '').slice(0, 4))
+                  }
                   placeholder="e.g. 5678"
                   className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs tracking-widest text-slate-900 outline-none focus:border-brand-coral dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
@@ -249,9 +255,9 @@ export function InviteAndAddMemberPanel({
             <h3 className="text-sm font-bold">Member Access Isolation</h3>
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-            Each person signs into their own seat on their device. New friends should use the
-            invite link above to create their own member profile, and only Trip Admins can
-            add/remove members or override split dates.
+            Each person signs into their own seat on their device. New friends should use
+            the invite link above to create their own member profile, and only Trip Admins
+            can add/remove members or override split dates.
           </p>
         </div>
       )}

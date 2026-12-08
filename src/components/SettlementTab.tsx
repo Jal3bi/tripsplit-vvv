@@ -107,11 +107,7 @@ export const SettlementTab = memo(function SettlementTab({
         onRecordPayment={onRecordPayment}
       />
 
-      <TripAwardsAndActivity
-        awards={awards}
-        carbon={carbon}
-        activityLog={activityLog}
-      />
+      <TripAwardsAndActivity awards={awards} carbon={carbon} activityLog={activityLog} />
     </div>
   );
 });

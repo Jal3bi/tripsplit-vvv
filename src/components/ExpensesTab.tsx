@@ -8,13 +8,7 @@ import {
   computeEqualSplitCents,
   parseQuickExpenseInput,
 } from '@/lib/tripsplit-engine';
-import type {
-  ExpenseCategory,
-  ExpenseWithSplits,
-  Member,
-  Stop,
-  Trip,
-} from '@/lib/types';
+import type { ExpenseCategory, ExpenseWithSplits, Member, Stop, Trip } from '@/lib/types';
 import { ExpenseFormModal } from './expenses/ExpenseFormModal';
 import { ExpenseRow } from './expenses/ExpenseRow';
 import { QuickAddBar } from './expenses/QuickAddBar';
@@ -104,7 +98,7 @@ export const ExpensesTab = memo(function ExpensesTab({
     const defaultDateIso = trip.is_demo
       ? '2026-12-04T18:00:00.000Z'
       : new Date().toISOString();
-    const stopObj = parsedQuick.stopId ? stopMap.get(parsedQuick.stopId) ?? null : null;
+    const stopObj = parsedQuick.stopId ? (stopMap.get(parsedQuick.stopId) ?? null) : null;
     const eligibleIds = members
       .filter((m) => checkMemberEligibility(m, defaultDateIso, stopObj).eligible)
       .map((m) => m.id);
@@ -147,8 +141,8 @@ export const ExpensesTab = memo(function ExpensesTab({
             Shared Expenses
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Supports Equal, Exact, Percentage (%), and Shares splits with receipt photos &amp;
-            late-joiner rules.
+            Supports Equal, Exact, Percentage (%), and Shares splits with receipt photos
+            &amp; late-joiner rules.
           </p>
         </div>
 
@@ -159,8 +153,8 @@ export const ExpensesTab = memo(function ExpensesTab({
               onClick={() => form.openAddModal(true)}
               className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-orange-300 bg-orange-50 px-3 py-2 text-xs font-semibold text-orange-800 transition hover:bg-orange-100 dark:border-orange-900 dark:bg-orange-950/50 dark:text-orange-300"
             >
-              <BookmarkCheck aria-hidden="true" className="h-3.5 w-3.5 shrink-0" /> + Fixed /
-              Advance Cost
+              <BookmarkCheck aria-hidden="true" className="h-3.5 w-3.5 shrink-0" /> +
+              Fixed / Advance Cost
             </button>
             <button
               type="button"
@@ -233,7 +227,8 @@ export const ExpensesTab = memo(function ExpensesTab({
                 : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-700'
             }`}
           >
-            {CATEGORY_META[cat].label} ({expenses.filter((e) => e.category === cat).length})
+            {CATEGORY_META[cat].label} (
+            {expenses.filter((e) => e.category === cat).length})
           </button>
         ))}
       </div>
@@ -245,7 +240,8 @@ export const ExpensesTab = memo(function ExpensesTab({
             No expenses logged yet
           </h3>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Add hotel bookings, meals, transport tickets, or activities to start splitting.
+            Add hotel bookings, meals, transport tickets, or activities to start
+            splitting.
           </p>
         </div>
       ) : (

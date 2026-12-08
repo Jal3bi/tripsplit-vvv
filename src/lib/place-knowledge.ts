@@ -17,7 +17,12 @@ const KNOWN_PLACES: Record<string, PlaceSuggestion> = {
     lng: 77.209,
     tagline: 'Historic capital blending Mughal monuments & bustling bazaars',
     placesToVisit: ['Red Fort', 'Humayun’s Tomb', 'India Gate', 'Qutub Minar'],
-    localFood: ['Chole Bhature', 'Paranthe Wali Gali', 'Butter Chicken', 'Daulat Ki Chaat'],
+    localFood: [
+      'Chole Bhature',
+      'Paranthe Wali Gali',
+      'Butter Chicken',
+      'Daulat Ki Chaat',
+    ],
     recommendedStayHours: 24,
   },
   jaipur: {
@@ -52,7 +57,12 @@ const KNOWN_PLACES: Record<string, PlaceSuggestion> = {
     lat: 24.5854,
     lng: 73.7125,
     tagline: 'City of Lakes with marble palaces and sunset boat rides',
-    placesToVisit: ['City Palace', 'Lake Pichola Boat Ride', 'Saheliyon-ki-Bari', 'Monsoon Palace'],
+    placesToVisit: [
+      'City Palace',
+      'Lake Pichola Boat Ride',
+      'Saheliyon-ki-Bari',
+      'Monsoon Palace',
+    ],
     localFood: ['Gatte ki Sabzi', 'Mirchi Bada', 'Laal Maas', 'Mawa Kachori'],
     recommendedStayHours: 36,
   },
@@ -61,7 +71,12 @@ const KNOWN_PLACES: Record<string, PlaceSuggestion> = {
     lat: 26.2389,
     lng: 73.0243,
     tagline: 'The Blue City crowned by towering Mehrangarh Fort',
-    placesToVisit: ['Mehrangarh Fort', 'Jaswant Thada', 'Clock Tower Market', 'Toorji Ka Jhalra'],
+    placesToVisit: [
+      'Mehrangarh Fort',
+      'Jaswant Thada',
+      'Clock Tower Market',
+      'Toorji Ka Jhalra',
+    ],
     localFood: ['Mirchi Vada', 'Makhaniya Lassi', 'Mawa Kachori'],
     recommendedStayHours: 24,
   },
@@ -70,7 +85,12 @@ const KNOWN_PLACES: Record<string, PlaceSuggestion> = {
     lat: 26.9157,
     lng: 70.9083,
     tagline: 'Golden Fortress rising from the Thar Desert dunes',
-    placesToVisit: ['Jaisalmer Fort', 'Sam Sand Dunes', 'Patwon Ki Haveli', 'Gadisar Lake'],
+    placesToVisit: [
+      'Jaisalmer Fort',
+      'Sam Sand Dunes',
+      'Patwon Ki Haveli',
+      'Gadisar Lake',
+    ],
     localFood: ['Ker Sangri', 'Ghotua Ladoo', 'Bhang Lassi'],
     recommendedStayHours: 36,
   },
@@ -88,7 +108,12 @@ const KNOWN_PLACES: Record<string, PlaceSuggestion> = {
     lat: 15.2993,
     lng: 74.124,
     tagline: 'Sun-drenched beaches, Portuguese heritage & coastal shacks',
-    placesToVisit: ['Baga & Anjuna Beaches', 'Fort Aguada', 'Fontainhas Latin Quarter', 'Dudhsagar Falls'],
+    placesToVisit: [
+      'Baga & Anjuna Beaches',
+      'Fort Aguada',
+      'Fontainhas Latin Quarter',
+      'Dudhsagar Falls',
+    ],
     localFood: ['Goan Fish Curry', 'Pork Vindaloo', 'Bebinca', 'Prawn Balchao'],
     recommendedStayHours: 72,
   },
@@ -115,7 +140,12 @@ const KNOWN_PLACES: Record<string, PlaceSuggestion> = {
     lat: 30.0869,
     lng: 78.2676,
     tagline: 'Adventure & yoga capital along the emerald Ganga',
-    placesToVisit: ['Laxman Jhula', 'Triveni Ghat Aarti', 'White-water Rafting', 'Beatles Ashram'],
+    placesToVisit: [
+      'Laxman Jhula',
+      'Triveni Ghat Aarti',
+      'White-water Rafting',
+      'Beatles Ashram',
+    ],
     localFood: ['Aloo Puri', 'Ayurvedic Thali', 'Cafe Bowls & Chai'],
     recommendedStayHours: 24,
   },
@@ -124,7 +154,12 @@ const KNOWN_PLACES: Record<string, PlaceSuggestion> = {
     lat: 25.3176,
     lng: 82.9739,
     tagline: 'Timeless riverfront city of ghats, silk & evening aarti',
-    placesToVisit: ['Dashashwamedh Ghat', 'Kashi Vishwanath', 'Sarnath', 'Sunrise Boat Ride'],
+    placesToVisit: [
+      'Dashashwamedh Ghat',
+      'Kashi Vishwanath',
+      'Sarnath',
+      'Sunrise Boat Ride',
+    ],
     localFood: ['Banarasi Paan', 'Kachori Sabzi', 'Malaiyyo', 'Blue Lassi'],
     recommendedStayHours: 36,
   },
@@ -142,7 +177,12 @@ const KNOWN_PLACES: Record<string, PlaceSuggestion> = {
     lat: 12.9716,
     lng: 77.5946,
     tagline: 'Garden City of craft breweries, parks & tech energy',
-    placesToVisit: ['Cubbon Park', 'Lalbagh Botanical Garden', 'Bangalore Palace', 'Church Street'],
+    placesToVisit: [
+      'Cubbon Park',
+      'Lalbagh Botanical Garden',
+      'Bangalore Palace',
+      'Church Street',
+    ],
     localFood: ['Masala Dosa at CTR/Vidyarthi Bhavan', 'Filter Coffee', 'Bisi Bele Bath'],
     recommendedStayHours: 24,
   },
@@ -151,7 +191,12 @@ const KNOWN_PLACES: Record<string, PlaceSuggestion> = {
     lat: 25.5941,
     lng: 85.1376,
     tagline: 'Ancient Pataliputra heritage along the Ganges',
-    placesToVisit: ['Golghar', 'Bihar Museum', 'Takht Sri Patna Sahib', 'Buddha Smriti Park'],
+    placesToVisit: [
+      'Golghar',
+      'Bihar Museum',
+      'Takht Sri Patna Sahib',
+      'Buddha Smriti Park',
+    ],
     localFood: ['Litti Chokha', 'Khaja', 'Tilkut', 'Dal Pitha'],
     recommendedStayHours: 18,
   },
@@ -169,7 +214,12 @@ const KNOWN_PLACES: Record<string, PlaceSuggestion> = {
     lat: 27.041,
     lng: 88.2663,
     tagline: 'Misty tea-garden slopes facing Kanchenjunga peaks',
-    placesToVisit: ['Tiger Hill Sunrise', 'Batasia Loop', 'Happy Valley Tea Estate', 'Mall Road'],
+    placesToVisit: [
+      'Tiger Hill Sunrise',
+      'Batasia Loop',
+      'Happy Valley Tea Estate',
+      'Mall Road',
+    ],
     localFood: ['Darjeeling First Flush Tea', 'Steamed Momos', 'Thukpa', 'Churpee'],
     recommendedStayHours: 36,
   },
@@ -178,7 +228,12 @@ const KNOWN_PLACES: Record<string, PlaceSuggestion> = {
     lat: 9.9312,
     lng: 76.2673,
     tagline: 'Spice-route port of Chinese fishing nets & Fort Kochi',
-    placesToVisit: ['Fort Kochi', 'Chinese Fishing Nets', 'Mattancherry Palace', 'Jew Town'],
+    placesToVisit: [
+      'Fort Kochi',
+      'Chinese Fishing Nets',
+      'Mattancherry Palace',
+      'Jew Town',
+    ],
     localFood: ['Appam & Stew', 'Karimeen Pollichathu', 'Malabar Parotta'],
     recommendedStayHours: 24,
   },
@@ -187,7 +242,12 @@ const KNOWN_PLACES: Record<string, PlaceSuggestion> = {
     lat: 10.0889,
     lng: 77.0595,
     tagline: 'Rolling emerald tea plantations in the Western Ghats',
-    placesToVisit: ['Eravikulam National Park', 'Tea Museum', 'Top Station', 'Mattupetty Dam'],
+    placesToVisit: [
+      'Eravikulam National Park',
+      'Tea Museum',
+      'Top Station',
+      'Mattupetty Dam',
+    ],
     localFood: ['Puttu & Kadala Curry', 'Cardamom Chai', 'Kerala Sadya'],
     recommendedStayHours: 24,
   },
@@ -214,7 +274,12 @@ const KNOWN_PLACES: Record<string, PlaceSuggestion> = {
     lat: 11.9416,
     lng: 79.8083,
     tagline: 'French colonial boulevards meeting Bay of Bengal shores',
-    placesToVisit: ['Promenade Beach', 'White Town', 'Auroville Matrimandir', 'Paradise Beach'],
+    placesToVisit: [
+      'Promenade Beach',
+      'White Town',
+      'Auroville Matrimandir',
+      'Paradise Beach',
+    ],
     localFood: ['Croissants & Filter Coffee', 'Creole Seafood', 'Wood-fired Pizza'],
     recommendedStayHours: 24,
   },
@@ -223,7 +288,12 @@ const KNOWN_PLACES: Record<string, PlaceSuggestion> = {
     lat: 15.335,
     lng: 76.46,
     tagline: 'Surreal boulder-strewn Vijayanagara Empire ruins',
-    placesToVisit: ['Virupaksha Temple', 'Vittala Stone Chariot', 'Matanga Hill Sunset', 'Hippie Island'],
+    placesToVisit: [
+      'Virupaksha Temple',
+      'Vittala Stone Chariot',
+      'Matanga Hill Sunset',
+      'Hippie Island',
+    ],
     localFood: ['Banana Leaf Thali', 'Ragi Mudde', 'Mango Lassi'],
     recommendedStayHours: 36,
   },
@@ -241,7 +311,12 @@ const KNOWN_PLACES: Record<string, PlaceSuggestion> = {
     lat: 35.6762,
     lng: 139.6503,
     tagline: 'Neon skylines, ancient shrines & world-class ramen alleys',
-    placesToVisit: ['Senso-ji Temple', 'Shibuya Crossing', 'Meiji Jingu', 'Tsukiji Outer Market'],
+    placesToVisit: [
+      'Senso-ji Temple',
+      'Shibuya Crossing',
+      'Meiji Jingu',
+      'Tsukiji Outer Market',
+    ],
     localFood: ['Tonkotsu Ramen', 'Sushi', 'Matcha Desserts', 'Yakitori'],
     recommendedStayHours: 60,
   },
@@ -290,9 +365,11 @@ export function findKnownPlace(query: string): PlaceSuggestion | null {
  * Uses local curated gazetteer first, then attempts free OpenStreetMap Nominatim lookup
  * with a strict 3.5s timeout and graceful fallback so offline/rate-limited states never block.
  */
-export async function resolvePlaceWithFallback(
-  name: string
-): Promise<{ lat: number | null; lng: number | null; suggestion: PlaceSuggestion | null }> {
+export async function resolvePlaceWithFallback(name: string): Promise<{
+  lat: number | null;
+  lng: number | null;
+  suggestion: PlaceSuggestion | null;
+}> {
   const known = findKnownPlace(name);
   if (known) {
     return { lat: known.lat, lng: known.lng, suggestion: known };

@@ -22,8 +22,7 @@ export const RouteMap = memo(function RouteMap({
   const layerGroupRef = useRef<import('leaflet').LayerGroup | null>(null);
 
   const geocodedStops = useMemo(
-    () =>
-      stops.filter((s) => typeof s.lat === 'number' && typeof s.lng === 'number'),
+    () => stops.filter((s) => typeof s.lat === 'number' && typeof s.lng === 'number'),
     [stops]
   );
 
@@ -34,7 +33,9 @@ export const RouteMap = memo(function RouteMap({
       const m: TravelMode = raw === 'none' ? 'car' : raw;
       if (!activeModes.includes(m)) activeModes.push(m);
     }
-    return activeModes.length > 0 ? activeModes : (['train', 'car', 'bus'] as TravelMode[]);
+    return activeModes.length > 0
+      ? activeModes
+      : (['train', 'car', 'bus'] as TravelMode[]);
   }, [geocodedStops]);
 
   useEffect(() => {
@@ -183,7 +184,8 @@ export const RouteMap = memo(function RouteMap({
           Map preview waiting for stop coordinates
         </p>
         <p className="mt-1 max-w-xs text-xs text-slate-500 dark:text-slate-400">
-          Add recognizable city names (e.g. Delhi, Jaipur, Goa, Manali) to automatically plot your route.
+          Add recognizable city names (e.g. Delhi, Jaipur, Goa, Manali) to automatically
+          plot your route.
         </p>
       </div>
     );
@@ -202,7 +204,8 @@ export const RouteMap = memo(function RouteMap({
               <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" /> Origin
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-brand-navy dark:bg-indigo-400" /> Stop
+              <span className="h-2.5 w-2.5 rounded-full bg-brand-navy dark:bg-indigo-400" />{' '}
+              Stop
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-full bg-brand-coral" /> Destination

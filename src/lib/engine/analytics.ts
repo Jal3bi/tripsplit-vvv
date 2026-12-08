@@ -134,13 +134,19 @@ export function analyzeTrip(
   const tripStartTs = new Date(`${trip.start_date}T00:00:00Z`).getTime();
   const tripEndTs = new Date(`${trip.end_date}T00:00:00Z`).getTime();
   const allDateKeys = new Set<string>(Object.keys(dayTotals));
-  if (Number.isFinite(tripStartTs) && Number.isFinite(tripEndTs) && tripEndTs >= tripStartTs) {
+  if (
+    Number.isFinite(tripStartTs) &&
+    Number.isFinite(tripEndTs) &&
+    tripEndTs >= tripStartTs
+  ) {
     const spanDays = Math.min(
       60,
       Math.floor((tripEndTs - tripStartTs) / (1000 * 60 * 60 * 24)) + 1
     );
     for (let i = 0; i < spanDays; i++) {
-      allDateKeys.add(new Date(tripStartTs + i * 24 * 60 * 60 * 1000).toISOString().slice(0, 10));
+      allDateKeys.add(
+        new Date(tripStartTs + i * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+      );
     }
   }
 
@@ -192,7 +198,12 @@ export function analyzeTrip(
   };
 }
 
-export function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
+export function haversineKm(
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number
+): number {
   const R = 6371;
   const dLat = ((lat2 - lat1) * Math.PI) / 180;
   const dLon = ((lon2 - lon1) * Math.PI) / 180;
@@ -210,7 +221,13 @@ export function estimateLegTravel(
   to: Stop,
   mode: TravelMode
 ): { distanceKm: number | null; durationLabel: string } {
-  if (from.lat == null || from.lng == null || to.lat == null || to.lng == null || mode === 'none') {
+  if (
+    from.lat == null ||
+    from.lng == null ||
+    to.lat == null ||
+    to.lng == null ||
+    mode === 'none'
+  ) {
     return { distanceKm: null, durationLabel: 'Est. unavailable' };
   }
   const straightKm = haversineKm(from.lat, from.lng, to.lat, to.lng);

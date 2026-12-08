@@ -3,11 +3,11 @@
 @tailwind utilities;
 
 :root {
-  --chart-navy: #181C62;
+  --chart-navy: #181c62;
 }
 
 .dark {
-  --chart-navy: #D4D4D8;
+  --chart-navy: #d4d4d8;
 }
 
 @layer utilities {

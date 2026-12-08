@@ -107,7 +107,10 @@ export function SampleLedgerCard({
           Join an existing trip by code
         </label>
         {joinError && (
-          <p role="alert" className="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-400">
+          <p
+            role="alert"
+            className="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-400"
+          >
             {joinError}
           </p>
         )}

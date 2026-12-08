@@ -1,7 +1,11 @@
 'use client';
 
 import { MapPin, Zap } from 'lucide-react';
-import { CATEGORY_META, formatMoney, parseQuickExpenseInput } from '@/lib/tripsplit-engine';
+import {
+  CATEGORY_META,
+  formatMoney,
+  parseQuickExpenseInput,
+} from '@/lib/tripsplit-engine';
 import type { Member, Stop } from '@/lib/types';
 
 type ParsedQuick = NonNullable<ReturnType<typeof parseQuickExpenseInput>>;

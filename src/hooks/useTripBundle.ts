@@ -1,10 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  fetchTripBundle,
-  subscribeToTripUpdates,
-} from '@/lib/trip-repository';
+import { fetchTripBundle, subscribeToTripUpdates } from '@/lib/trip-repository';
 import { analyzeTrip } from '@/lib/tripsplit-engine';
 import type { Member, TripAnalysis, TripBundle } from '@/lib/types';
 

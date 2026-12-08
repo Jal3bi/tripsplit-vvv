@@ -104,7 +104,10 @@ export function StopFormModal({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!state.name.trim()) {
-      dispatch({ type: 'PATCH', patch: { errorMsg: 'Please enter a city or stop name.' } });
+      dispatch({
+        type: 'PATCH',
+        patch: { errorMsg: 'Please enter a city or stop name.' },
+      });
       return;
     }
     dispatch({ type: 'PATCH', patch: { saving: true, errorMsg: null } });
@@ -291,7 +294,9 @@ export function StopFormModal({
             id="stop-notes-input"
             rows={2}
             value={state.notes}
-            onChange={(e) => dispatch({ type: 'PATCH', patch: { notes: e.target.value } })}
+            onChange={(e) =>
+              dispatch({ type: 'PATCH', patch: { notes: e.target.value } })
+            }
             placeholder="Hotel check-in info, train number, sightseeing ideas..."
             className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-brand-coral dark:border-slate-700 dark:bg-slate-800 dark:text-white"
           />

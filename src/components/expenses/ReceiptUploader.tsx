@@ -24,13 +24,12 @@ export function ReceiptUploader({
         <div className="mt-1 flex items-center gap-2">
           <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
             <Camera aria-hidden="true" className="h-3.5 w-3.5 text-brand-coral" />
-            {compressing ? 'Compressing...' : receiptUrl ? 'Replace Photo' : 'Attach Receipt'}
-            <input
-              type="file"
-              accept="image/*"
-              onChange={onUpload}
-              className="hidden"
-            />
+            {compressing
+              ? 'Compressing...'
+              : receiptUrl
+                ? 'Replace Photo'
+                : 'Attach Receipt'}
+            <input type="file" accept="image/*" onChange={onUpload} className="hidden" />
           </label>
           {receiptUrl && (
             <button

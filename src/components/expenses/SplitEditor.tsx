@@ -216,7 +216,11 @@ interface SplitEditorProps {
   shareInputs: Record<string, string>;
   equalPreview: Record<string, number>;
   exactValidation: { valid: boolean; sumCents: number; diffCents: number };
-  percentValidation: { valid: boolean; totalPercent: number; splits: Record<string, number> };
+  percentValidation: {
+    valid: boolean;
+    totalPercent: number;
+    splits: Record<string, number>;
+  };
   sharesValidation: { splits: Record<string, number> };
   onChangeSplitType: (mode: SplitType) => void;
   onToggleMember: (id: string) => void;
@@ -278,7 +282,9 @@ export function SplitEditor(props: SplitEditorProps) {
             baseCurrency={baseCurrency}
             currencySymbol={props.currencySymbol}
             selectedStopObj={props.selectedStopObj}
-            elig={props.eligibilityByMember.get(m.id) ?? { eligible: true, reason: 'active' }}
+            elig={
+              props.eligibilityByMember.get(m.id) ?? { eligible: true, reason: 'active' }
+            }
             isAdmin={Boolean(props.isAdmin)}
             isOverridden={props.overriddenIds.includes(m.id)}
             isChecked={props.selectedIds.includes(m.id)}

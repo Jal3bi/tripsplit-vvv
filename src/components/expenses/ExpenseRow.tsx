@@ -144,7 +144,9 @@ export function ExpenseRow({
               })}
 
             {excludedMembers.map((ex) => {
-              const expStop = expense.stop_id ? stopMap.get(expense.stop_id) ?? null : null;
+              const expStop = expense.stop_id
+                ? (stopMap.get(expense.stop_id) ?? null)
+                : null;
               const elig = checkMemberEligibility(ex, expense.expense_date, expStop);
               const reasonTitle =
                 elig.reason === 'late_joiner'

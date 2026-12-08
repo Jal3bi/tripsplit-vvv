@@ -9,24 +9,9 @@ import { RouteTab } from '@/components/RouteTab';
 import { AuthSeatModal, type AuthTab } from '@/components/trip/AuthSeatModal';
 import { type TabKey, TripHeader } from '@/components/trip/TripHeader';
 import { Toast } from '@/components/ui/Toast';
+import { useTripActions } from '@/hooks/useTripActions';
 import { useTripBundle } from '@/hooks/useTripBundle';
-import { formatMoney } from '@/lib/format';
-import {
-  addMemberToTrip,
-  addOrUpdateExpense,
-  deleteExpense,
-  deleteStop,
-  recordSettlementPayment,
-  reorderStops,
-  resetDemoTrip,
-  setTripClosedStatus,
-  toggleMemberSkipStop,
-  updateLegTravelMode,
-  updateMemberStatus,
-  updateTripBudget,
-  upsertStop,
-} from '@/lib/trip-repository';
-import { CATEGORY_REACTIONS, getMemberGreeting } from '@/lib/tripsplit-engine';
+import { getMemberGreeting } from '@/lib/tripsplit-engine';
 import type { Member } from '@/lib/types';
 
 function TabLoadingFallback({ label }: { label: string }) {
@@ -102,6 +87,15 @@ export default function TripWorkspacePage() {
       if (resolvedName) window.localStorage.setItem('tripsplit_user_name', resolvedName);
     }
   }
+
+  const actions = useTripActions({
+    bundle,
+    actingMember,
+    loadBundle,
+    setBundle,
+    signIntoSeat,
+    showToast,
+  });
 
   function signOutSeat() {
     clearActorSession();
@@ -184,24 +178,24 @@ export default function TripWorkspacePage() {
         onSignOutSeat={signOutSeat}
         onCopyInvite={copyShareLink}
         onRefresh={() => loadBundle(true)}
-        onResetDemo={async () => {
-          const fresh = await resetDemoTrip();
-          setBundle(fresh);
-          if (fresh.members[0]) signIntoSeat(fresh.members[0].id);
-        }}
+        onResetDemo={actions.handleResetDemo}
       />
 
       {isReadOnlyGuest && (
         <div className="mx-auto max-w-6xl px-4 pt-4 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-orange-200 bg-orange-50 px-4 py-2.5 text-xs text-orange-900 dark:border-orange-900 dark:bg-orange-950/40 dark:text-orange-200">
             <span>
-              Viewing as <strong>Guest (Read-Only)</strong>. Join the trip or sign into your
-              member seat to add stops or log expenses.
+              Viewing as <strong>Guest (Read-Only)</strong>. Join the trip or sign into
+              your member seat to add stops or log expenses.
             </span>
             <button
               type="button"
               onClick={() =>
-                setAuthModal({ open: true, tab: 'join', claimMemberId: members[0]?.id ?? '' })
+                setAuthModal({
+                  open: true,
+                  tab: 'join',
+                  claimMemberId: members[0]?.id ?? '',
+                })
               }
               className="font-bold text-brand-coral hover:underline"
             >
@@ -241,52 +235,11 @@ export default function TripWorkspacePage() {
             members={members}
             actingMember={actingMember}
             isClosed={trip.status === 'closed' || isReadOnlyGuest}
-            onSaveStop={async (payload) => {
-              await upsertStop({
-                tripId: trip.id,
-                ...payload,
-                existingStops: stops,
-                actorName: actingMember?.name,
-              });
-              showToast(
-                payload.stopId
-                  ? `Updated "${payload.name}" on the route.`
-                  : `Added "${payload.name}" to your route.`
-              );
-              await loadBundle(true);
-            }}
-            onChangeLegMode={async (stopId, travelMode) => {
-              await updateLegTravelMode({ tripId: trip.id, stopId, travelMode });
-              showToast('Travel mode updated.');
-              await loadBundle(true);
-            }}
-            onToggleSkipStop={async (stop) => {
-              if (!actingMember) return;
-              const currentlySkipped = Boolean(
-                stop.skipped_member_ids?.includes(actingMember.id)
-              );
-              await toggleMemberSkipStop({
-                tripId: trip.id,
-                stopId: stop.id,
-                stopName: stop.name,
-                memberId: actingMember.id,
-                memberName: actingMember.name,
-                currentlySkipped,
-                existingSkippedIds: stop.skipped_member_ids ?? [],
-              });
-              showToast(currentlySkipped ? `Rejoined ${stop.name}!` : `Marked skipping ${stop.name}.`);
-              await loadBundle(true);
-            }}
-            onReorderStops={async (orderedStopIds) => {
-              await reorderStops({ tripId: trip.id, orderedStopIds });
-              await loadBundle(true);
-            }}
-            onDeleteStop={async (stopId) => {
-              const target = stops.find((s) => s.id === stopId);
-              await deleteStop(trip.id, stopId, target?.name, actingMember?.name);
-              showToast(`Removed "${target?.name ?? 'stop'}" from route.`);
-              await loadBundle(true);
-            }}
+            onSaveStop={actions.handleSaveStop}
+            onChangeLegMode={actions.handleChangeLegMode}
+            onToggleSkipStop={actions.handleToggleSkipStop}
+            onReorderStops={actions.handleReorderStops}
+            onDeleteStop={actions.handleDeleteStop}
           />
         )}
 
@@ -297,33 +250,8 @@ export default function TripWorkspacePage() {
             stops={stops}
             expenses={expenses}
             actingMember={actingMember}
-            onSaveExpense={async (payload) => {
-              await addOrUpdateExpense({
-                tripId: trip.id,
-                ...payload,
-                createdByMemberId: actingMember?.id ?? null,
-                actorName: actingMember?.name,
-                currencyCode: trip.base_currency,
-              });
-              showToast(
-                payload.expenseId
-                  ? `Updated "${payload.title}".`
-                  : CATEGORY_REACTIONS[payload.category].savedToast
-              );
-              await loadBundle(true);
-            }}
-            onDeleteExpense={async (exp) => {
-              await deleteExpense(
-                trip.id,
-                exp.id,
-                exp.title,
-                exp.amount_cents,
-                trip.base_currency,
-                actingMember?.name
-              );
-              showToast(`Deleted "${exp.title}".`);
-              await loadBundle(true);
-            }}
+            onSaveExpense={actions.handleSaveExpense}
+            onDeleteExpense={actions.handleDeleteExpense}
           />
         )}
 
@@ -336,30 +264,8 @@ export default function TripWorkspacePage() {
             trip={trip}
             members={members}
             actingMember={actingMember}
-            onJoinTrip={async (payload) => {
-              await addMemberToTrip({
-                tripId: trip.id,
-                name: payload.name,
-                joinedAtIso: payload.joinedAtIso,
-                upiId: payload.upiId,
-                passcode: payload.passcode,
-                existingCount: members.length,
-                actorName: actingMember?.name,
-              });
-              showToast(`Added ${payload.name} to the trip!`);
-              await loadBundle(true);
-            }}
-            onUpdateMember={async (payload) => {
-              const target = members.find((m) => m.id === payload.memberId);
-              await updateMemberStatus({
-                tripId: trip.id,
-                ...payload,
-                memberName: target?.name,
-                actorName: actingMember?.name,
-              });
-              showToast(`Updated ${target?.name ?? 'member'} status.`);
-              await loadBundle(true);
-            }}
+            onJoinTrip={actions.handleJoinTrip}
+            onUpdateMember={actions.handleUpdateMember}
           />
         )}
 
@@ -373,34 +279,9 @@ export default function TripWorkspacePage() {
             auditLogs={bundle.auditLogs ?? []}
             analysis={analysis}
             actingMember={actingMember}
-            onToggleTripStatus={async (nextStatus) => {
-              await setTripClosedStatus(trip.id, nextStatus, actingMember?.name);
-              showToast(
-                nextStatus === 'closed'
-                  ? 'Trip closed & final settlement locked!'
-                  : 'Trip reopened for edits.'
-              );
-              await loadBundle(true);
-            }}
-            onUpdateBudget={async (budgetCents) => {
-              await updateTripBudget(
-                trip.id,
-                budgetCents,
-                trip.base_currency,
-                actingMember?.name
-              );
-              showToast(
-                budgetCents
-                  ? `Budget target updated to ${formatMoney(budgetCents, trip.base_currency)}.`
-                  : 'Group budget cleared.'
-              );
-              await loadBundle(true);
-            }}
-            onRecordPayment={async (payload) => {
-              await recordSettlementPayment({ tripId: trip.id, ...payload });
-              showToast('All square! Settlement payment recorded.');
-              await loadBundle(true);
-            }}
+            onToggleTripStatus={actions.handleToggleTripStatus}
+            onUpdateBudget={actions.handleUpdateBudget}
+            onRecordPayment={actions.handleRecordPayment}
           />
         )}
       </main>

@@ -157,7 +157,8 @@ export function buildRajasthanDemoBundle(customTripId?: string): TripBundle {
         arrival_at: '2026-12-03T11:30:00.000Z',
         departure_at: '2026-12-03T17:00:00.000Z',
         duration_hours: 5.5,
-        notes: 'Added mid-trip on Day 3 between Jaipur and Pushkar. Scenic ~12 km trail walk over Nag Pahar into Pushkar.',
+        notes:
+          'Added mid-trip on Day 3 between Jaipur and Pushkar. Scenic ~12 km trail walk over Nag Pahar into Pushkar.',
         lat: 26.4499,
         lng: 74.6399,
         version: 1,

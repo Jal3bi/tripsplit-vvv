@@ -11,17 +11,14 @@ import { SmartStopGuideCard } from './route/SmartStopGuideCard';
 import { StopFormModal } from './route/StopFormModal';
 import { StopTimelineCard } from './route/StopTimelineCard';
 
-const RouteMap = dynamic(
-  () => import('./RouteMap').then((mod) => mod.RouteMap),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="flex h-72 items-center justify-center rounded-2xl border border-slate-200 bg-white text-xs font-medium text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
-        Loading interactive route map...
-      </div>
-    ),
-  }
-);
+const RouteMap = dynamic(() => import('./RouteMap').then((mod) => mod.RouteMap), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-72 items-center justify-center rounded-2xl border border-slate-200 bg-white text-xs font-medium text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+      Loading interactive route map...
+    </div>
+  ),
+});
 
 interface RouteTabProps {
   stops: Stop[];
@@ -113,8 +110,10 @@ export const RouteTab = memo(function RouteTab({
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               {sortedStops.length} stops
-              {totalDistanceKm > 0 ? ` · ~${totalDistanceKm.toLocaleString()} km total` : ''} ·
-              Click between stops to insert mid-route
+              {totalDistanceKm > 0
+                ? ` · ~${totalDistanceKm.toLocaleString()} km total`
+                : ''}{' '}
+              · Click between stops to insert mid-route
             </p>
           </div>
           {!isClosed && (

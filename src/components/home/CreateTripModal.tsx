@@ -169,7 +169,9 @@ export function CreateTripModal({ open, onClose, onCreated }: CreateTripModalPro
               type="text"
               required
               value={state.origin}
-              onChange={(e) => dispatch({ type: 'PATCH', patch: { origin: e.target.value } })}
+              onChange={(e) =>
+                dispatch({ type: 'PATCH', patch: { origin: e.target.value } })
+              }
               placeholder="e.g. Delhi"
               className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-brand-coral dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             />

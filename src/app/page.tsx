@@ -2,12 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import {
-  ArrowRight,
-  ArrowUpRight,
-  Database,
-  Plus,
-} from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Database, Plus } from 'lucide-react';
 import { ThemeToggle } from '@/components/ThemeProvider';
 import { TripSplitLogo } from '@/components/TripSplitLogo';
 import { CreateTripModal } from '@/components/home/CreateTripModal';
@@ -58,11 +53,7 @@ const FEATURE_ROWS = [
   ],
 ];
 
-function persistCreatorSession(
-  tripId: string,
-  memberId?: string,
-  memberName?: string
-) {
+function persistCreatorSession(tripId: string, memberId?: string, memberName?: string) {
   if (typeof window === 'undefined') return;
   if (memberId) window.localStorage.setItem(`tripsplit_actor_${tripId}`, memberId);
   if (memberName) window.localStorage.setItem('tripsplit_user_name', memberName);
@@ -259,8 +250,8 @@ export default function HomePage() {
             </h1>
             <p className="max-w-lg text-base leading-relaxed text-slate-600 dark:text-slate-300">
               Stop reconciling screenshots in chat threads. Plot routes with mixed travel
-              modes, respect when friends join late, skip a stop, or leave early, and close
-              the trip with near-minimal peer-to-peer payouts.
+              modes, respect when friends join late, skip a stop, or leave early, and
+              close the trip with near-minimal peer-to-peer payouts.
             </p>
             <div className="flex flex-wrap items-center gap-4 pt-2">
               <button

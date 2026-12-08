@@ -184,7 +184,11 @@ export function computeCostPerStop(
     }
 
     const bucketId = matchedId ?? GENERAL_ID;
-    const prev = totals.get(bucketId) ?? { name: 'General / Transit', cents: 0, count: 0 };
+    const prev = totals.get(bucketId) ?? {
+      name: 'General / Transit',
+      cents: 0,
+      count: 0,
+    };
     prev.cents += exp.amount_cents;
     prev.count += 1;
     totals.set(bucketId, prev);

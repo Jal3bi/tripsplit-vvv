@@ -1,19 +1,7 @@
-export type TravelMode =
-  | 'car'
-  | 'bus'
-  | 'train'
-  | 'flight'
-  | 'bike'
-  | 'walking'
-  | 'none';
+export type TravelMode = 'car' | 'bus' | 'train' | 'flight' | 'bike' | 'walking' | 'none';
 
 export type ExpenseCategory =
-  | 'stay'
-  | 'food'
-  | 'transport'
-  | 'activities'
-  | 'shopping'
-  | 'other';
+  'stay' | 'food' | 'transport' | 'activities' | 'shopping' | 'other';
 
 export type SplitType = 'equal' | 'exact' | 'percentage' | 'shares';
 export type MemberRole = 'admin' | 'member';

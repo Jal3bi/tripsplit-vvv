@@ -157,8 +157,7 @@ export function computeTripAwards(
   if (latestJoiner) {
     const diffDays =
       Math.floor(
-        (new Date(latestJoiner.joined_at).getTime() - tripStartTs) /
-          (1000 * 60 * 60 * 24)
+        (new Date(latestJoiner.joined_at).getTime() - tripStartTs) / (1000 * 60 * 60 * 24)
       ) + 1;
     if (diffDays > 1) {
       awards.push({

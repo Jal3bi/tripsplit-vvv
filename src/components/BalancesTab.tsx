@@ -16,10 +16,7 @@ export const BalancesTab = memo(function BalancesTab({
   members,
   analysis,
 }: BalancesTabProps) {
-  const memberMap = useMemo(
-    () => new Map(members.map((m) => [m.id, m])),
-    [members]
-  );
+  const memberMap = useMemo(() => new Map(members.map((m) => [m.id, m])), [members]);
 
   return (
     <div className="space-y-6">
@@ -108,13 +105,17 @@ export const BalancesTab = memo(function BalancesTab({
 
                 <div className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-200/70 pt-2.5 text-xs dark:border-slate-700/70">
                   <div>
-                    <span className="text-slate-500 dark:text-slate-400">Paid upfront</span>
+                    <span className="text-slate-500 dark:text-slate-400">
+                      Paid upfront
+                    </span>
                     <div className="font-mono font-semibold text-slate-800 tabular-nums dark:text-slate-200">
                       {formatMoney(item.paidCents, trip.base_currency)}
                     </div>
                   </div>
                   <div className="text-right">
-                    <span className="text-slate-500 dark:text-slate-400">Actual share</span>
+                    <span className="text-slate-500 dark:text-slate-400">
+                      Actual share
+                    </span>
                     <div className="font-mono font-semibold text-slate-800 tabular-nums dark:text-slate-200">
                       {formatMoney(item.consumedCents, trip.base_currency)}
                     </div>

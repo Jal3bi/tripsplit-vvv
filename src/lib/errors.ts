@@ -1,10 +1,5 @@
 export type RepoErrorCode =
-  | 'NOT_FOUND'
-  | 'CONFLICT'
-  | 'UNAUTHORIZED'
-  | 'VALIDATION'
-  | 'NETWORK'
-  | 'UNKNOWN';
+  'NOT_FOUND' | 'CONFLICT' | 'UNAUTHORIZED' | 'VALIDATION' | 'NETWORK' | 'UNKNOWN';
 
 export class RepoError extends Error {
   readonly code: RepoErrorCode;

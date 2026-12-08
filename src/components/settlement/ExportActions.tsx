@@ -151,12 +151,13 @@ export function ExportActions({
           <div className="flex items-center gap-2">
             {isClosed ? (
               <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-                <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5" /> Trip Closed &amp;
-                Settled
+                <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5" /> Trip Closed
+                &amp; Settled
               </span>
             ) : (
               <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold uppercase tracking-wider text-brand-coral">
-                <Sparkles aria-hidden="true" className="h-3.5 w-3.5" /> Live Analysis Preview
+                <Sparkles aria-hidden="true" className="h-3.5 w-3.5" /> Live Analysis
+                Preview
               </span>
             )}
             {trip.closed_at && (
@@ -230,7 +231,8 @@ export function ExportActions({
                 </>
               ) : (
                 <>
-                  <Lock aria-hidden="true" className="h-3.5 w-3.5" /> Close Trip &amp; Settle
+                  <Lock aria-hidden="true" className="h-3.5 w-3.5" /> Close Trip &amp;
+                  Settle
                 </>
               )}
             </button>

@@ -1,14 +1,6 @@
 'use client';
 
-import {
-  Bike,
-  Bus,
-  Car,
-  Flag,
-  Footprints,
-  Plane,
-  TrainFront,
-} from 'lucide-react';
+import { Bike, Bus, Car, Flag, Footprints, Plane, TrainFront } from 'lucide-react';
 import type { TravelMode } from '@/lib/types';
 
 export function TravelModeIcon({

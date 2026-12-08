@@ -1,14 +1,6 @@
 'use client';
 
-import {
-  ArrowDown,
-  ArrowUp,
-  Clock,
-  Edit3,
-  Plus,
-  Trash2,
-  UserMinus,
-} from 'lucide-react';
+import { ArrowDown, ArrowUp, Clock, Edit3, Plus, Trash2, UserMinus } from 'lucide-react';
 import { formatDateTime, formatDurationHours } from '@/lib/format';
 import {
   MAX_WALKING_LEG_KM,
@@ -274,8 +266,8 @@ export function StopTimelineCard({
               onClick={onInsertAfter}
               className="inline-flex items-center gap-1 rounded-full border border-dashed border-rose-300 bg-rose-50/70 px-2.5 py-1 text-[11px] font-semibold text-brand-coral transition hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/70"
             >
-              <Plus aria-hidden="true" className="h-3 w-3" /> Insert stop between {stop.name}{' '}
-              &amp; {nextStop.name}
+              <Plus aria-hidden="true" className="h-3 w-3" /> Insert stop between{' '}
+              {stop.name} &amp; {nextStop.name}
             </button>
           )}
         </div>

@@ -182,14 +182,19 @@ function DayTrendChartCard({ trip, analysis }: { trip: Trip; analysis: TripAnaly
           {hoveredIdx !== null && analysis.dayWiseTrend[hoveredIdx] && (
             <span className="rounded-lg bg-orange-50 px-2 py-0.5 font-mono text-[11px] font-bold text-brand-orange dark:bg-orange-950/50">
               {analysis.dayWiseTrend[hoveredIdx].shortDate}:{' '}
-              {formatMoney(analysis.dayWiseTrend[hoveredIdx].amountCents, trip.base_currency)}
+              {formatMoney(
+                analysis.dayWiseTrend[hoveredIdx].amountCents,
+                trip.base_currency
+              )}
             </span>
           )}
         </span>
       </div>
 
       {analysis.dayWiseTrend.length === 0 ? (
-        <p className="my-12 text-center text-xs text-slate-400">No trip dates configured.</p>
+        <p className="my-12 text-center text-xs text-slate-400">
+          No trip dates configured.
+        </p>
       ) : (
         <div className="mt-3">
           <svg
@@ -290,7 +295,10 @@ function DayTrendChartCard({ trip, analysis }: { trip: Trip; analysis: TripAnaly
           </svg>
           <div className="mt-2 flex items-center justify-center gap-5 text-xs font-semibold">
             <span className="inline-flex items-center gap-1.5 text-brand-orange">
-              <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-brand-orange" />
+              <span
+                aria-hidden="true"
+                className="h-2.5 w-2.5 rounded-sm bg-brand-orange"
+              />
               Daily Spend
             </span>
             <span className="inline-flex items-center gap-1.5 text-brand-navy-deep dark:text-zinc-300">

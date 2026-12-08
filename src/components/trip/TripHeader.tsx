@@ -65,13 +65,14 @@ export function TripHeader({
   onResetDemo,
 }: TripHeaderProps) {
   const tabButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const tabs: Array<{ key: TabKey; label: string; icon: typeof Route; badge?: string }> = [
-    { key: 'route', label: 'Route & Map', icon: Route, badge: String(stopsCount) },
-    { key: 'expenses', label: 'Expenses', icon: Receipt, badge: String(expensesCount) },
-    { key: 'balances', label: 'Balances', icon: Scale },
-    { key: 'group', label: 'Group', icon: Users, badge: String(membersCount) },
-    { key: 'settlement', label: 'Analysis & Settle', icon: BarChart3 },
-  ];
+  const tabs: Array<{ key: TabKey; label: string; icon: typeof Route; badge?: string }> =
+    [
+      { key: 'route', label: 'Route & Map', icon: Route, badge: String(stopsCount) },
+      { key: 'expenses', label: 'Expenses', icon: Receipt, badge: String(expensesCount) },
+      { key: 'balances', label: 'Balances', icon: Scale },
+      { key: 'group', label: 'Group', icon: Users, badge: String(membersCount) },
+      { key: 'settlement', label: 'Analysis & Settle', icon: BarChart3 },
+    ];
 
   return (
     <header className="no-print z-30 border-b border-slate-200 bg-brand-paper md:sticky md:top-0 dark:border-slate-800 dark:bg-slate-900">
@@ -106,8 +107,8 @@ export function TripHeader({
                 </span>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                {trip.origin} → {trip.destination} · {trip.start_date} to {trip.end_date} (
-                {trip.base_currency})
+                {trip.origin} → {trip.destination} · {trip.start_date} to {trip.end_date}{' '}
+                ({trip.base_currency})
               </p>
             </div>
           </div>
@@ -278,7 +279,9 @@ export function TripHeader({
             </div>
             {mySummary && (
               <div>
-                <span className="text-slate-400">{mySummary.member.name}&apos;s Net: </span>
+                <span className="text-slate-400">
+                  {mySummary.member.name}&apos;s Net:{' '}
+                </span>
                 <strong
                   className={`font-mono font-extrabold tabular-nums ${
                     mySummary.netBalanceCents > 0

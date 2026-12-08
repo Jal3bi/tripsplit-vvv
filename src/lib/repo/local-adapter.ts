@@ -78,7 +78,9 @@ export function getCachedTripsOffline(): Trip[] {
 }
 
 export function readLocalAuditLogs(tripId: string): AuditLogRecord[] {
-  return readJsonStore<Record<string, AuditLogRecord[]>>(LOCAL_AUDIT_KEY, {})[tripId] ?? [];
+  return (
+    readJsonStore<Record<string, AuditLogRecord[]>>(LOCAL_AUDIT_KEY, {})[tripId] ?? []
+  );
 }
 
 export function appendLocalAuditLog(record: AuditLogRecord) {
@@ -98,7 +100,10 @@ function ensureLocalDemoSeeded(): Record<string, TripBundle> {
   return bundles;
 }
 
-function getBundleOrThrow(bundles: Record<string, TripBundle>, tripId: string): TripBundle {
+function getBundleOrThrow(
+  bundles: Record<string, TripBundle>,
+  tripId: string
+): TripBundle {
   const bundle = bundles[tripId];
   if (!bundle) throw new RepoError('NOT_FOUND', 'Trip not found');
   return bundle;
@@ -189,7 +194,7 @@ export const localRepository: TripRepositoryAdapter = {
             status: input.status,
             left_at:
               input.status === 'left'
-                ? input.leftAtIso ?? new Date().toISOString()
+                ? (input.leftAtIso ?? new Date().toISOString())
                 : null,
             joined_at: input.joinedAtIso ?? m.joined_at,
             role: input.role ?? m.role,
@@ -204,7 +209,8 @@ export const localRepository: TripRepositoryAdapter = {
     const bundles = ensureLocalDemoSeeded();
     const bundle = getBundleOrThrow(bundles, updatedStop.trip_id);
     const existing = bundle.stops.find((s) => s.id === updatedStop.id);
-    if (!existing) throw new RepoError('NOT_FOUND', 'Stop no longer exists — list refreshed.');
+    if (!existing)
+      throw new RepoError('NOT_FOUND', 'Stop no longer exists — list refreshed.');
     if (expectedVersion !== undefined && existing.version !== expectedVersion) {
       throw new RepoError(
         'CONFLICT',
@@ -311,7 +317,10 @@ export const localRepository: TripRepositoryAdapter = {
       : undefined;
     if (input.expenseId) {
       if (!existingExp) {
-        throw new RepoError('NOT_FOUND', 'Expense no longer exists — reload latest trip.');
+        throw new RepoError(
+          'NOT_FOUND',
+          'Expense no longer exists — reload latest trip.'
+        );
       }
       if (
         input.expectedVersion !== undefined &&

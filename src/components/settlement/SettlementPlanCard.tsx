@@ -66,7 +66,8 @@ export function SettlementPlanCard({
                 Before · Raw IOUs
               </span>
               <span className="font-mono text-xs font-extrabold text-rose-600 dark:text-rose-400">
-                {analysis.rawIouCount} expense IOUs ({analysis.rawIouTransfers.length} pairs)
+                {analysis.rawIouCount} expense IOUs ({analysis.rawIouTransfers.length}{' '}
+                pairs)
               </span>
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -148,7 +149,9 @@ export function SettlementPlanCard({
                     <span className="font-bold text-rose-600 dark:text-rose-400">
                       {from?.name ?? 'Member'}
                     </span>
-                    <span className="text-xs text-slate-500 dark:text-slate-400">pays</span>
+                    <span className="text-xs text-slate-500 dark:text-slate-400">
+                      pays
+                    </span>
                     <ArrowRight aria-hidden="true" className="h-4 w-4 text-slate-400" />
                     <span className="font-bold text-emerald-600 dark:text-emerald-400">
                       {to?.name ?? 'Member'}

@@ -7,13 +7,7 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   helperText?: string;
 }
 
-export function Input({
-  id,
-  label,
-  helperText,
-  className = '',
-  ...props
-}: InputProps) {
+export function Input({ id, label, helperText, className = '', ...props }: InputProps) {
   return (
     <div>
       {label && (
@@ -31,9 +25,7 @@ export function Input({
         } ${className}`}
         {...props}
       />
-      {helperText && (
-        <p className="mt-1 text-[10px] text-slate-400">{helperText}</p>
-      )}
+      {helperText && <p className="mt-1 text-[10px] text-slate-400">{helperText}</p>}
     </div>
   );
 }

@@ -7,19 +7,13 @@ export function TripSplitLogo({
   size?: 'sm' | 'md' | 'lg';
   showWordmark?: boolean;
 }) {
-  const iconDims =
-    size === 'sm' ? 'h-7 w-7' : size === 'lg' ? 'h-11 w-11' : 'h-9 w-9';
-  const textSize =
-    size === 'sm' ? 'text-base' : size === 'lg' ? 'text-2xl' : 'text-lg';
+  const iconDims = size === 'sm' ? 'h-7 w-7' : size === 'lg' ? 'h-11 w-11' : 'h-9 w-9';
+  const textSize = size === 'sm' ? 'text-base' : size === 'lg' ? 'text-2xl' : 'text-lg';
 
   return (
     <div className="inline-flex items-center gap-2.5 select-none">
       {/* Split Map Pin Mark matching brand identity (Navy left + Coral right + diagonal split ring) */}
-      <svg
-        viewBox="0 0 100 116"
-        className={`${iconDims} shrink-0`}
-        aria-hidden="true"
-      >
+      <svg viewBox="0 0 100 116" className={`${iconDims} shrink-0`} aria-hidden="true">
         <defs>
           <clipPath id="tripsplit-pin-left">
             <polygon points="0,0 64,0 32,116 0,116" />

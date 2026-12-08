@@ -146,9 +146,9 @@ describe('Supabase TripRepository Adapter & Debounced Realtime', () => {
       rpc: vi.fn(async () => ({ data: null, error: { message: 'RPC unavailable' } })),
     } as never);
 
-    await expect(failingRepo.verifyMemberSeatPin('trip-1', 'mem-1', hash)).rejects.toThrow(
-      /verify_member_pin|PIN verification RPC failed/i
-    );
+    await expect(
+      failingRepo.verifyMemberSeatPin('trip-1', 'mem-1', hash)
+    ).rejects.toThrow(/verify_member_pin|PIN verification RPC failed/i);
     expect(fromMock).not.toHaveBeenCalled();
   });
 
