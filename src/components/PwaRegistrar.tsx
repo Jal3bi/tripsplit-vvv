@@ -33,7 +33,7 @@ export function PwaRegistrar() {
   return (
     <div className="no-print fixed bottom-4 left-4 z-50 inline-flex items-center gap-2 rounded-full border border-orange-300 bg-orange-50 px-3.5 py-1.5 text-xs font-semibold text-orange-900 shadow-lg dark:border-orange-800 dark:bg-orange-950 dark:text-orange-200">
       <WifiOff className="h-3.5 w-3.5 text-[#FF821C]" />
-      Offline mode — viewing cached trip data
+      Offline — viewing cached trip (reconnect to sync changes)
     </div>
   );
 }

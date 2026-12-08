@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tripsplit-pwa-v1';
+const CACHE_NAME = 'tripsplit-pwa-v2';
 const APP_SHELL = ['/', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -30,11 +30,14 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Network-first for HTML navigation & Next.js chunks, falling back to cache when offline
-  if (req.mode === 'navigate' || url.origin === self.location.origin) {
+  if (
+    !url.pathname.startsWith('/api/') &&
+    (req.mode === 'navigate' || url.origin === self.location.origin)
+  ) {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          if (res && res.status === 200) {
+          if (res && res.status === 200 && res.type === 'basic' && req.mode !== 'navigate') {
             const clone = res.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(req, clone)).catch(() => {});
           }

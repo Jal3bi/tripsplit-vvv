@@ -1,6 +1,6 @@
 # TripSplit — Collaborative Group Trip Planner & Smart Expense Settlement
 
-**TripSplit** is a real-time, multi-user web application for planning multi-stop group trips, tracking shared expenses with mid-trip joiner/leaver rules, and automatically generating a fair, minimized end-of-trip settlement plan.
+**TripSplit** is a real-time, multi-user web application for planning multi-stop group trips, tracking shared expenses with mid-trip joiner/leaver rules, and automatically generating a fair, near-minimal end-of-trip settlement plan (at most $N - 1$ transfers).
 
 > Built for **GDG IIT Patna × Hack2Skill — TripSplit**.
 
@@ -9,7 +9,7 @@
 ## Live Demo & Pre-Filled Sample Scenario
 
 - **Demo Trip Join Code:** `RAJ101` (**Rajasthan Trip**)
-- Click **"Open Rajasthan Demo Trip (RAJ101)"** on the home screen to jump directly into the pre-filled Section 9 scenario (`Delhi → Jaipur → Ajmer → Pushkar → Udaipur`), complete with:
+- Click **"Explore Rajasthan Demo (RAJ101)"** on the home screen to jump directly into the pre-filled Rajasthan itinerary (`Delhi → Jaipur → Ajmer → Pushkar → Udaipur`), complete with:
   - **Aman** (Trip Admin), **Riya** (Member), **Karan** (Member), and **Neha** (Late Joiner on Day 4)
   - Pre-booked **Jaipur Hotel (₹9,000 fixed advance)** & **Day 2 Dinner (₹2,400)** split only among Aman, Riya, and Karan
   - Mid-route stop **Ajmer** inserted between Jaipur and Pushkar
@@ -83,9 +83,9 @@
 All financial calculations are **100% deterministic TypeScript code** in [`src/lib/tripsplit-engine.ts`](src/lib/tripsplit-engine.ts) (never LLM-computed) operating in integer minor units (`amount_cents` / paise):
 
 1. **Late-Joiner & Early-Leaver Rule (`checkMemberEligibility`)**:
-   - By default, a member is eligible for an expense at `expense_date` iff:
-     `joined_at <= expense_date` AND (`left_at == null` OR `expense_date <= left_at`).
-   - Late joiners and early leavers are automatically excluded in the split UI with clear badges.
+   - By default, eligibility compares **UTC calendar days (`YYYY-MM-DD`)**:
+     `joinDay <= expenseDay` AND (`leaveDay == null` OR `expenseDay <= leaveDay`), and skips stop-specific expenses if the member toggled **Skip Stop**.
+   - Comparing by calendar day prevents false same-day exclusions when an expense is logged at midnight on the day someone joins or leaves.
    - A **Trip Admin** can explicitly toggle **Admin Override** (`is_explicit_override = true`) to include a member in an earlier/later expense if agreed by the group.
 
 2. **Exact Integer Rounding (`computeEqualSplitCents`)**:
@@ -97,10 +97,11 @@ All financial calculations are **100% deterministic TypeScript code** in [`src/l
    - Computes each member's net balance: `net = totalPaid - totalConsumed`.
    - Circular debts (`A → B → C → A`) cancel out mathematically in `net` balances (yielding 0 transfers if balanced).
    - **Pass 1 (Exact Pair Cancellation)**: Matches any creditor `+X` and debtor `-X` of equal magnitude first.
-   - **Pass 2 (Greedy Net Matching)**: Matches the largest remaining creditor with the largest remaining debtor, guaranteeing `<= N - 1` total settlement transactions.
+   - **Pass 2 (Zero-Sum Subgroup Cancellation)**: Detects 3-member zero-sum subgroups (1 creditor + 2 debtors or 2 creditors + 1 debtor summing to 0) to eliminate unnecessary cross-group transfers.
+   - **Pass 3 (Greedy Net Matching)**: Matches the largest remaining creditor with the largest remaining debtor, guaranteeing **at most `N - 1` total transfers** (near-minimal).
 
 4. **Concurrent Edit Safety**:
-   - Stops and expenses carry a `version` column for optimistic concurrency checks on edits.
+   - Stops and expenses carry a `version` column for optimistic concurrency checks (`expectedVersion`) on edits.
    - Route stops use **fractional `order_index`** (`(prev + next) / 2`) so inserting stops simultaneously never overwrites or corrupts ordering.
 
 ---
@@ -114,7 +115,7 @@ All financial calculations are **100% deterministic TypeScript code** in [`src/l
 | Partial split | Only selected members are charged in `expense_splits` |
 | Payer is in the split | `net = paid - consumed` ensures payer's own share is never owed to themselves |
 | Indivisible amounts | Integer cent math distributes remainder pennies deterministically so totals match exactly |
-| Circular debts (`A→B→C→A`) | Net balances collapse cycles automatically into minimum transfers |
+| Circular debts (`A→B→C→A`) | Net balances collapse cycles automatically into at most $N - 1$ transfers |
 | Concurrent edits | Optimistic `version` checks + fractional stop `order_index` + live sync |
 | Mid-route stop insertion | Inserts between any two stops and updates order & legs for all members |
 | Travel mode changed | Saved per leg and reflected immediately in timeline, distance estimate, and map |
@@ -127,7 +128,7 @@ All financial calculations are **100% deterministic TypeScript code** in [`src/l
 - **Styling:** Tailwind CSS
 - **Database & Realtime:** Supabase (PostgreSQL + Supabase Realtime) with automatic local `localStorage` + `BroadcastChannel` fallback when env vars are unset
 - **Maps & Geocoding:** Leaflet + OpenStreetMap + built-in place gazetteer + Nominatim fallback
-- **Testing:** Vitest (unit tests for deterministic financial & route math)
+- **Testing & CI:** Vitest (unit tests, 200-trial property-based fuzz tests, and repository integration tests) + GitHub Actions CI (`typecheck`, `test`, `build`)
 - **Deployment:** Vercel
 
 ---
@@ -149,12 +150,15 @@ Variables in `.env.example`:
 ### 2. Database Setup (Supabase)
 1. Create a free project at [supabase.com](https://supabase.com).
 2. Open the **SQL Editor** in your Supabase dashboard and run [`supabase/schema.sql`](supabase/schema.sql).
-   This creates `trips`, `members`, `stops`, `expenses`, `expense_splits`, `settlement_payments`, indexes, RLS policies, and enables `supabase_realtime`.
+   This creates `trips`, `members`, `stops`, `expenses`, `expense_splits`, `settlement_payments`, `audit_logs`, indexes, RLS policies, realtime publication, and the `get_trip_members_safe` / `verify_member_pin` RPC functions.
+   *(If upgrading an existing schema from an earlier version, run [`supabase/migration_v2.sql`](supabase/migration_v2.sql) instead.)*
 
 ### 3. Run Locally
 ```bash
 npm install
+npm run typecheck
 npm test
+npm run build
 npm run dev
 ```
 Open `http://localhost:3000`.
@@ -162,5 +166,15 @@ Open `http://localhost:3000`.
 ### 4. Deploy to Vercel
 1. Push repository to GitHub (`.env.local` is gitignored; never commit secrets).
 2. Import the repo in [vercel.com](https://vercel.com).
-3. Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in Vercel Project Settings → Environment Variables.
+3. Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in Vercel Project Settings → Environment Variables (for both Production and Preview).
 4. Deploy!
+
+---
+
+## Known Limitations & Design Tradeoffs
+
+- **RLS & Passwordless Access Tradeoff**: Member 4-digit PINs are salted per trip (`tripId:pin`) and SHA-256 hashed (`crypto.ts`), and member reads omit the `passcode` column via `get_trip_members_safe` while seat sign-ins verify against `verify_member_pin`. However, to allow instant join-code entry without account sign-up, table RLS policies allow `anon` access across trips. A production multi-tenant deployment should pair Supabase Anonymous/OTP Auth with `auth.uid()` membership RLS policies.
+- **Single Base Currency**: Each trip chooses one base currency (`INR`, `USD`, `EUR`, etc.) stored in integer minor units (`amount_cents`). Mixed-currency expenses with live exchange rates are not yet supported.
+- **Near-Minimal Settlement**: Exact global minimization of settlement edges across arbitrary bipartite graphs is NP-hard (subset-sum). `simplifyDebts` guarantees at most $N - 1$ transfers via exact pair matching, 3-member zero-sum subgroup matching, and greedy pairing.
+- **Receipt Image Storage**: Uploaded receipt photos are resized and JPEG-compressed client-side into data URLs stored in `expenses.receipt_url` for zero-bucket setup simplicity rather than uploaded to object storage (Supabase Storage).
+- **Offline PWA Mode**: Installed PWAs cache the app shell and recently opened trip bundles in `localStorage` for offline viewing. Background mutation queuing when offline is not yet implemented—reconnect to sync edits.

@@ -187,27 +187,27 @@ export default function HomePage() {
 
             <p className="max-w-lg text-base leading-relaxed text-slate-600 dark:text-slate-300">
               Stop reconciling screenshots in chat threads. Plot routes with mixed travel
-              modes, respect when friends join late or leave early, and close the trip with
-              minimum peer-to-peer payouts.
+              modes, respect when friends join late, skip a stop, or leave early, and close
+              the trip with near-minimal peer-to-peer payouts.
             </p>
 
             <div className="flex flex-wrap items-center gap-4 pt-2">
               <button
                 type="button"
-                onClick={handleOpenDemo}
-                disabled={openingDemo}
-                className="inline-flex items-center gap-2.5 rounded-lg bg-[#FF5A5F] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#e14b50] disabled:opacity-60"
+                onClick={() => setCreateOpen(true)}
+                className="inline-flex items-center gap-2 rounded-lg bg-[#FF5A5F] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#e14b50]"
               >
-                {openingDemo ? 'Opening Demo...' : 'Open Rajasthan Demo (RAJ101)'}
-                <ArrowRight className="h-4 w-4" />
+                <Plus className="h-4 w-4" />
+                Create a Trip
               </button>
 
               <button
                 type="button"
-                onClick={() => setCreateOpen(true)}
-                className="inline-flex items-center gap-1.5 border-b-2 border-[#1A2340] pb-1 text-sm font-bold text-[#1A2340] transition hover:border-[#FF5A5F] hover:text-[#FF5A5F] dark:border-slate-300 dark:text-white dark:hover:border-[#FF5A5F] dark:hover:text-[#FF5A5F]"
+                onClick={handleOpenDemo}
+                disabled={openingDemo}
+                className="inline-flex items-center gap-1.5 border-b-2 border-[#1A2340] pb-1 text-sm font-bold text-[#1A2340] transition hover:border-[#FF5A5F] hover:text-[#FF5A5F] disabled:opacity-60 dark:border-slate-300 dark:text-white dark:hover:border-[#FF5A5F] dark:hover:text-[#FF5A5F]"
               >
-                Start a blank trip
+                {openingDemo ? 'Opening Demo...' : 'Explore Rajasthan Demo (RAJ101)'}
                 <ArrowUpRight className="h-4 w-4" />
               </button>
             </div>
@@ -299,7 +299,10 @@ export default function HomePage() {
                 onSubmit={handleJoinByCode}
                 className="border-t border-slate-200 bg-slate-50/70 px-5 py-4 dark:border-slate-800 dark:bg-slate-900/80"
               >
-                <label className="flex items-center gap-1.5 text-xs font-bold text-[#1A2340] dark:text-slate-200">
+                <label
+                  htmlFor="join-code-input"
+                  className="flex items-center gap-1.5 text-xs font-bold text-[#1A2340] dark:text-slate-200"
+                >
                   <KeyRound className="h-3.5 w-3.5 text-[#FF5A5F]" />
                   Join an existing trip by code
                 </label>
@@ -310,6 +313,7 @@ export default function HomePage() {
                 )}
                 <div className="mt-2 flex gap-2">
                   <input
+                    id="join-code-input"
                     type="text"
                     value={joinCode}
                     onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
@@ -330,40 +334,66 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Ruled Editorial Feature Strip (No identical rounded shadow cards) */}
-        <section className="mt-16 grid grid-cols-1 divide-y divide-slate-200 border-y border-slate-200 md:grid-cols-3 md:divide-x md:divide-y-0 dark:divide-slate-800 dark:border-slate-800">
+        {/* Ruled Editorial Feature Grid (Two clean 3-column rows, zero pill spam) */}
+        <section className="mt-16 divide-y divide-slate-200 border-y border-slate-200 dark:divide-slate-800 dark:border-slate-800">
           {[
-            {
-              num: '01',
-              title: 'Mid-route edits & modes',
-              body: 'Insert stops between any two cities at any time and assign train, cab, bus, flight, bike, or walking legs on a shared map.',
-            },
-            {
-              num: '02',
-              title: 'Time-aware fair splits',
-              body: 'Late joiners and early leavers are automatically excluded from out-of-window expenses unless a Trip Admin explicitly overrides.',
-            },
-            {
-              num: '03',
-              title: 'Exact cent simplification',
-              body: 'Supports equal, exact, percentage, and share splits with zero rounding drift—collapsing circular debts into minimum transfers.',
-            },
-          ].map((item) => (
+            [
+              {
+                num: '01',
+                title: 'Mid-route edits & modes',
+                body: 'Insert stops between any two cities at any time and assign train, cab, bus, flight, bike, or walking legs on a live route map.',
+              },
+              {
+                num: '02',
+                title: 'Calendar-day fairness & stop skips',
+                body: 'Late joiners and early leavers are excluded from out-of-window expenses, and members can mark individual cities skipped.',
+              },
+              {
+                num: '03',
+                title: 'Exact cent settlement',
+                body: 'Supports equal, exact, percentage, and share splits with zero rounding drift—reducing debts into at most N-1 payouts.',
+              },
+            ],
+            [
+              {
+                num: '04',
+                title: 'Quick-type bar & receipts',
+                body: 'Type "Dinner 2400 Riya" to auto-fill title, amount, and payer in one shot, upload receipts, and log Fixed/Advance bookings.',
+              },
+              {
+                num: '05',
+                title: 'Burn rate, CO2 & trip awards',
+                body: 'Inspect day-wise spending trends, budget pace, cost per stop, carbon footprint estimates, and full edit/delete audit logs.',
+              },
+              {
+                num: '06',
+                title: 'UPI payouts, WhatsApp & PDF',
+                body: 'Trigger UPI payment links directly from settlement cards, copy formatted summaries for chat, or print a clean PDF report.',
+              },
+            ],
+          ].map((row, rowIdx) => (
             <div
-              key={item.num}
-              className="flex items-start gap-4 py-7 md:px-7 md:first:pl-0 md:last:pr-0"
+              key={rowIdx}
+              className="grid grid-cols-1 divide-y divide-slate-200 md:grid-cols-3 md:divide-x md:divide-y-0 dark:divide-slate-800"
             >
-              <span className="font-display text-3xl font-bold italic text-[#FF5A5F]">
-                {item.num}
-              </span>
-              <div>
-                <h3 className="text-sm font-bold text-[#1A2340] dark:text-white">
-                  {item.title}
-                </h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                  {item.body}
-                </p>
-              </div>
+              {row.map((item) => (
+                <div
+                  key={item.num}
+                  className="flex items-start gap-4 py-6 md:px-7 md:first:pl-0 md:last:pr-0"
+                >
+                  <span className="font-display text-2xl font-bold italic text-[#FF5A5F]">
+                    {item.num}
+                  </span>
+                  <div>
+                    <h3 className="text-sm font-bold text-[#1A2340] dark:text-white">
+                      {item.title}
+                    </h3>
+                    <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                      {item.body}
+                    </p>
+                  </div>
+                </div>
+              ))}
             </div>
           ))}
         </section>
@@ -580,12 +610,17 @@ export default function HomePage() {
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <label
+                    htmlFor="creator-pin-input"
+                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                  >
                     Your 4-Digit Admin PIN *
                   </label>
                   <input
+                    id="creator-pin-input"
                     type="password"
                     inputMode="numeric"
+                    autoComplete="new-password"
                     maxLength={4}
                     required
                     value={creatorPasscode}

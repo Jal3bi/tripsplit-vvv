@@ -45,6 +45,7 @@ import {
   updateMemberStatus,
   updateTripBudget,
   upsertStop,
+  verifyMemberSeatPin,
 } from '@/lib/trip-repository';
 import {
   CATEGORY_REACTIONS,
@@ -90,6 +91,7 @@ export default function TripWorkspacePage() {
   const [claimPin, setClaimPin] = useState('');
   const [authErr, setAuthErr] = useState<string | null>(null);
   const [joiningGuest, setJoiningGuest] = useState(false);
+  const [claimingSeat, setClaimingSeat] = useState(false);
 
   const loadBundle = useCallback(
     async (silent = false) => {
@@ -216,7 +218,7 @@ export default function TripWorkspacePage() {
     }
   }
 
-  function handleClaimSeat(e: React.FormEvent) {
+  async function handleClaimSeat(e: React.FormEvent) {
     e.preventDefault();
     if (!bundle || !claimMemberId) return;
     const target = bundle.members.find((m) => m.id === claimMemberId);
@@ -225,10 +227,26 @@ export default function TripWorkspacePage() {
       return;
     }
 
-    if (!bundle.trip.is_demo && target.passcode) {
-      if (claimPin.trim() !== target.passcode) {
-        setAuthErr(`Incorrect 4-digit PIN for ${target.name}.`);
+    const requiresPin =
+      !bundle.trip.is_demo && (target.has_pin || Boolean(target.passcode));
+    if (requiresPin) {
+      if (!/^\d{4}$/.test(claimPin.trim())) {
+        setAuthErr('Enter your 4-digit PIN.');
         return;
+      }
+      setClaimingSeat(true);
+      setAuthErr(null);
+      try {
+        const ok = await verifyMemberSeatPin(bundle.trip.id, target.id, claimPin.trim());
+        if (!ok) {
+          setAuthErr(`Incorrect 4-digit PIN for ${target.name}.`);
+          return;
+        }
+      } catch (err) {
+        setAuthErr(err instanceof Error ? err.message : 'Unable to verify PIN');
+        return;
+      } finally {
+        setClaimingSeat(false);
       }
     }
 
@@ -816,12 +834,17 @@ export default function TripWorkspacePage() {
                 </div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    <label
+                      htmlFor="guest-pin-input"
+                      className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                    >
                       4-Digit PIN {trip.is_demo ? '(Optional)' : '*'}
                     </label>
                     <input
+                      id="guest-pin-input"
                       type="password"
                       inputMode="numeric"
+                      autoComplete="new-password"
                       maxLength={4}
                       required={!trip.is_demo}
                       value={guestPin}
@@ -865,10 +888,14 @@ export default function TripWorkspacePage() {
             ) : (
               <form onSubmit={handleClaimSeat} className="mt-4 space-y-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <label
+                    htmlFor="claim-member-select"
+                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                  >
                     Select Your Member Profile
                   </label>
                   <select
+                    id="claim-member-select"
                     value={claimMemberId}
                     onChange={(e) => {
                       setClaimMemberId(e.target.value);
@@ -885,15 +912,23 @@ export default function TripWorkspacePage() {
                 </div>
 
                 {!trip.is_demo &&
-                  members.find((m) => m.id === claimMemberId)?.passcode && (
+                  (() => {
+                    const selectedTarget = members.find((m) => m.id === claimMemberId);
+                    return Boolean(selectedTarget?.has_pin || selectedTarget?.passcode);
+                  })() && (
                     <div>
-                      <label className="flex items-center gap-1 text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      <label
+                        htmlFor="claim-pin-input"
+                        className="flex items-center gap-1 text-xs font-semibold text-slate-700 dark:text-slate-300"
+                      >
                         <KeyRound className="h-3.5 w-3.5 text-[#FF5A5F]" />
                         Enter Your 4-Digit PIN *
                       </label>
                       <input
+                        id="claim-pin-input"
                         type="password"
                         inputMode="numeric"
+                        autoComplete="current-password"
                         maxLength={4}
                         required
                         value={claimPin}
@@ -908,8 +943,8 @@ export default function TripWorkspacePage() {
 
                 {trip.is_demo && (
                   <p className="rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-                    Demo Trip (`RAJ101`): No PIN required to switch seats for evaluator
-                    testing. Real trips require each member&apos;s personal 4-digit PIN.
+                    Demo Trip (RAJ101): Switch between Aman, Riya, Karan, and Neha without a PIN to
+                    preview permissions. Real trips verify each member&apos;s 4-digit PIN.
                   </p>
                 )}
 
@@ -923,9 +958,10 @@ export default function TripWorkspacePage() {
                   </button>
                   <button
                     type="submit"
-                    className="rounded-lg bg-[#1A2340] px-4 py-2 text-xs font-semibold text-white hover:bg-[#26335c] dark:bg-[#FF5A5F] dark:hover:bg-[#e14b50]"
+                    disabled={claimingSeat}
+                    className="rounded-lg bg-[#1A2340] px-4 py-2 text-xs font-semibold text-white hover:bg-[#26335c] disabled:opacity-50 dark:bg-[#FF5A5F] dark:hover:bg-[#e14b50]"
                   >
-                    Sign In
+                    {claimingSeat ? 'Verifying...' : 'Sign In'}
                   </button>
                 </div>
               </form>

@@ -1,3 +1,4 @@
+import { hashMemberPin } from './crypto';
 import { buildRajasthanDemoBundle } from './demo-seed';
 import { resolvePlaceWithFallback } from './place-knowledge';
 import { getSupabaseClient, isSupabaseConfigured } from './supabase';
@@ -277,6 +278,10 @@ export async function createTrip(input: CreateTripInput): Promise<TripBundle> {
     updated_at: now,
   };
 
+  const hashedPasscode = input.creatorPasscode?.trim()
+    ? await hashMemberPin(tripId, input.creatorPasscode.trim())
+    : null;
+
   const creator: Member = {
     id: creatorId,
     trip_id: tripId,
@@ -287,7 +292,8 @@ export async function createTrip(input: CreateTripInput): Promise<TripBundle> {
     left_at: null,
     avatar_color: AVATAR_COLORS[0],
     upi_id: input.creatorUpiId?.trim() || null,
-    passcode: input.creatorPasscode?.trim() || null,
+    passcode: hashedPasscode,
+    has_pin: Boolean(hashedPasscode),
     created_at: now,
   };
 
@@ -396,6 +402,11 @@ export async function fetchTripBundle(tripId: string): Promise<TripBundle | null
     const bundles = ensureLocalDemoSeeded();
     const local = bundles[tripId] ?? null;
     if (local) {
+      local.members = local.members.map((m) => ({
+        ...m,
+        passcode: null,
+        has_pin: m.has_pin ?? Boolean(m.passcode),
+      }));
       local.auditLogs =
         local.auditLogs && local.auditLogs.length > 0
           ? local.auditLogs
@@ -407,7 +418,7 @@ export async function fetchTripBundle(tripId: string): Promise<TripBundle | null
   try {
     const [
       tripRes,
-      membersRes,
+      safeMembersRes,
       stopsRes,
       expensesRes,
       splitsRes,
@@ -415,11 +426,7 @@ export async function fetchTripBundle(tripId: string): Promise<TripBundle | null
       auditRes,
     ] = await Promise.all([
       supabase.from('trips').select('*').eq('id', tripId).maybeSingle(),
-      supabase
-        .from('members')
-        .select('*')
-        .eq('trip_id', tripId)
-        .order('joined_at', { ascending: true }),
+      supabase.rpc('get_trip_members_safe', { p_trip_id: tripId }),
       supabase
         .from('stops')
         .select('*')
@@ -449,6 +456,25 @@ export async function fetchTripBundle(tripId: string): Promise<TripBundle | null
 
     if (tripRes.error) throw new Error(tripRes.error.message);
     if (!tripRes.data) return null;
+
+    // Fallback to safe explicit column projection (never selecting passcode) if RPC not yet migrated
+    let resolvedMembers: Member[] = [];
+    if (safeMembersRes.error) {
+      const { data: fallbackMembers } = await supabase
+        .from('members')
+        .select('id, trip_id, name, role, status, joined_at, left_at, avatar_color, upi_id, created_at')
+        .eq('trip_id', tripId)
+        .order('joined_at', { ascending: true });
+      resolvedMembers = ((fallbackMembers ?? []) as Member[]).map((m) => ({
+        ...m,
+        has_pin: false,
+      }));
+    } else {
+      resolvedMembers = ((safeMembersRes.data ?? []) as Member[]).map((m) => ({
+        ...m,
+        has_pin: Boolean(m.has_pin),
+      }));
+    }
 
     const splitsByExpense = new Map<string, ExpenseSplit[]>();
     for (const row of (splitsRes.data ?? []) as Array<
@@ -480,7 +506,7 @@ export async function fetchTripBundle(tripId: string): Promise<TripBundle | null
 
     const bundle: TripBundle = {
       trip: tripRes.data as Trip,
-      members: (membersRes.data ?? []) as Member[],
+      members: resolvedMembers,
       stops: ((stopsRes.data ?? []) as Stop[]).sort(
         (a, b) => a.order_index - b.order_index
       ),
@@ -502,6 +528,43 @@ export async function fetchTripBundle(tripId: string): Promise<TripBundle | null
   }
 }
 
+export async function verifyMemberSeatPin(
+  tripId: string,
+  memberId: string,
+  rawPin: string
+): Promise<boolean> {
+  const hashed = await hashMemberPin(tripId, rawPin.trim());
+  const supabase = getSupabaseClient();
+
+  if (!supabase) {
+    const bundles = ensureLocalDemoSeeded();
+    const bundle = bundles[tripId];
+    const member = bundle?.members.find((m) => m.id === memberId);
+    if (!member) return false;
+    if (!member.passcode) return true;
+    return member.passcode === hashed || member.passcode === rawPin.trim();
+  }
+
+  const { data, error } = await supabase.rpc('verify_member_pin', {
+    p_member_id: memberId,
+    p_pin_hash: hashed,
+  });
+
+  if (!error) {
+    return Boolean(data);
+  }
+
+  // Fallback only if RPC function hasn't been created in Supabase yet
+  const { data: row } = await supabase
+    .from('members')
+    .select('passcode')
+    .eq('id', memberId)
+    .maybeSingle();
+  const stored = (row as { passcode?: string | null } | null)?.passcode;
+  if (!stored) return true;
+  return stored === hashed || stored === rawPin.trim();
+}
+
 export async function addMemberToTrip(input: {
   tripId: string;
   name: string;
@@ -512,6 +575,10 @@ export async function addMemberToTrip(input: {
   existingCount?: number;
   actorName?: string;
 }): Promise<Member> {
+  const hashedPasscode = input.passcode?.trim()
+    ? await hashMemberPin(input.tripId, input.passcode.trim())
+    : null;
+
   const member: Member = {
     id: uuid(),
     trip_id: input.tripId,
@@ -525,7 +592,8 @@ export async function addMemberToTrip(input: {
         (input.existingCount ?? Math.floor(Math.random() * 8)) % AVATAR_COLORS.length
       ],
     upi_id: input.upiId?.trim() || null,
-    passcode: input.passcode?.trim() || null,
+    passcode: hashedPasscode,
+    has_pin: Boolean(hashedPasscode),
     created_at: new Date().toISOString(),
   };
 
@@ -957,6 +1025,7 @@ export async function addOrUpdateExpense(input: {
   receiptUrl?: string | null;
   stopId?: string | null;
   createdByMemberId: string | null;
+  expectedVersion?: number;
   actorName?: string;
   currencyCode?: string;
   previousTitle?: string;
@@ -970,6 +1039,7 @@ export async function addOrUpdateExpense(input: {
   const now = new Date().toISOString();
   const expenseId = input.expenseId ?? uuid();
   const isEdit = Boolean(input.expenseId);
+  const nextVersion = isEdit ? (input.expectedVersion ?? 1) + 1 : 1;
 
   const expenseRecord: ExpenseWithSplits = {
     id: expenseId,
@@ -985,7 +1055,7 @@ export async function addOrUpdateExpense(input: {
     receipt_url: input.receiptUrl ?? null,
     stop_id: input.stopId ?? null,
     created_by_member_id: input.createdByMemberId,
-    version: 1,
+    version: nextVersion,
     created_at: now,
     updated_at: now,
     splits: input.splits.map((s) => ({
@@ -1002,8 +1072,21 @@ export async function addOrUpdateExpense(input: {
     const bundles = ensureLocalDemoSeeded();
     const bundle = bundles[input.tripId];
     if (!bundle) throw new Error('Trip not found');
-    const exists = bundle.expenses.some((e) => e.id === expenseId);
-    bundle.expenses = exists
+    const existingExp = bundle.expenses.find((e) => e.id === expenseId);
+    if (isEdit) {
+      if (!existingExp) {
+        throw new Error('This expense was deleted by another collaborator.');
+      }
+      if (
+        input.expectedVersion !== undefined &&
+        existingExp.version !== input.expectedVersion
+      ) {
+        throw new Error(
+          'Another collaborator modified this expense while you were editing. Reloaded latest version.'
+        );
+      }
+    }
+    bundle.expenses = existingExp
       ? bundle.expenses.map((e) => (e.id === expenseId ? expenseRecord : e))
       : [expenseRecord, ...bundle.expenses];
     bundle.trip.updated_at = now;
@@ -1038,7 +1121,7 @@ export async function addOrUpdateExpense(input: {
         : rowToSave;
 
       if (isEdit) {
-        const { error } = await supabase
+        let q = supabase
           .from('expenses')
           .update({
             title: payload.title,
@@ -1049,12 +1132,24 @@ export async function addOrUpdateExpense(input: {
             split_type: payload.split_type,
             is_fixed_advance: payload.is_fixed_advance,
             notes: payload.notes,
+            version: nextVersion,
             ...('receipt_url' in payload ? { receipt_url: payload.receipt_url } : {}),
             ...('stop_id' in payload ? { stop_id: payload.stop_id } : {}),
             updated_at: now,
           })
           .eq('id', expenseId);
-        return error;
+        if (input.expectedVersion !== undefined) {
+          q = q.eq('version', input.expectedVersion);
+        }
+        const { data, error } = await q.select('id').maybeSingle();
+        if (error) return error;
+        if (!data) {
+          return {
+            message:
+              'Another collaborator modified or deleted this expense simultaneously. Reloaded latest version.',
+          };
+        }
+        return null;
       } else {
         const { error } = await supabase.from('expenses').insert(payload);
         return error;

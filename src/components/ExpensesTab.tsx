@@ -50,6 +50,7 @@ interface ExpensesTabProps {
   actingMember: Member | null;
   onSaveExpense: (payload: {
     expenseId?: string;
+    expectedVersion?: number;
     title: string;
     amountCents: number;
     category: ExpenseCategory;
@@ -561,6 +562,7 @@ export function ExpensesTab({
     try {
       await onSaveExpense({
         expenseId: editingExpense?.id,
+        expectedVersion: editingExpense?.version,
         title: title.trim(),
         amountCents: totalCents,
         category,

@@ -34,3 +34,52 @@ begin
 end $$;
 
 alter publication supabase_realtime add table public.audit_logs;
+
+create or replace function public.get_trip_members_safe(p_trip_id uuid)
+returns table (
+  id uuid,
+  trip_id uuid,
+  name text,
+  role text,
+  status text,
+  joined_at timestamptz,
+  left_at timestamptz,
+  avatar_color text,
+  upi_id text,
+  has_pin boolean,
+  created_at timestamptz
+)
+language sql
+security definer
+set search_path = public
+as $$
+  select
+    m.id,
+    m.trip_id,
+    m.name,
+    m.role,
+    m.status,
+    m.joined_at,
+    m.left_at,
+    m.avatar_color,
+    m.upi_id,
+    (m.passcode is not null and m.passcode <> '') as has_pin,
+    m.created_at
+  from public.members m
+  where m.trip_id = p_trip_id
+  order by m.joined_at asc;
+$$;
+
+create or replace function public.verify_member_pin(p_member_id uuid, p_pin_hash text)
+returns boolean
+language sql
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.members m
+    where m.id = p_member_id
+      and (m.passcode is null or m.passcode = '' or m.passcode = p_pin_hash)
+  );
+$$;

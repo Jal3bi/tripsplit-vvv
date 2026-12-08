@@ -49,6 +49,7 @@ export interface Member {
   avatar_color: string;
   upi_id: string | null;
   passcode?: string | null;
+  has_pin?: boolean;
   created_at: string;
 }
 

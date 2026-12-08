@@ -3,10 +3,38 @@ import { PwaRegistrar } from '@/components/PwaRegistrar';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import './globals.css';
 
+function resolveMetadataBase(): URL {
+  const raw = (process.env.NEXT_PUBLIC_APP_URL ?? '')
+    .trim()
+    .replace(/^['"]+|['"]+$/g, '');
+  if (raw) {
+    try {
+      return new URL(raw);
+    } catch {
+      // fall through to default
+    }
+  }
+  return new URL('https://tripsplit-vvv.vercel.app');
+}
+
 export const metadata: Metadata = {
+  metadataBase: resolveMetadataBase(),
   title: 'tripsplit — Collaborative Group Trip Planner & Smart Settlement',
   description:
-    'Plan multi-stop trips together, track shared expenses with late-joiner & early-leaver rules, and settle debts with minimal transactions.',
+    'Plan multi-stop trips together, track shared expenses with late-joiner, stop-skip & early-leaver rules, and settle debts with near-minimal transactions.',
+  openGraph: {
+    type: 'website',
+    siteName: 'tripsplit',
+    title: 'tripsplit — Plan multi-stop trips. Settle cleanly.',
+    description:
+      'Collaborative route planning, calendar-day fair splitting, quick-type expense logging, analytics, and UPI-ready payouts.',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'tripsplit — Plan multi-stop trips. Settle cleanly.',
+    description:
+      'Collaborative multi-stop trip planner with time-aware splits and near-minimal peer-to-peer payouts.',
+  },
 };
 
 const themeInitScript = `

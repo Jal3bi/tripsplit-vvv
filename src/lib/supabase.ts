@@ -2,9 +2,25 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 let client: SupabaseClient | null = null;
 
+function cleanEnvValue(raw?: string): string {
+  if (!raw) return '';
+  return raw.trim().replace(/^["']|["']$/g, '');
+}
+
+export function getNormalizedSupabaseUrl(): string {
+  const raw = cleanEnvValue(process.env.NEXT_PUBLIC_SUPABASE_URL);
+  if (!raw) return '';
+  try {
+    const parsed = new URL(raw);
+    return parsed.origin;
+  } catch {
+    return raw;
+  }
+}
+
 export function isSupabaseConfigured(): boolean {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
+  const url = getNormalizedSupabaseUrl();
+  const key = cleanEnvValue(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
   return Boolean(
     url &&
       key &&
@@ -18,8 +34,8 @@ export function getSupabaseClient(): SupabaseClient | null {
   if (!isSupabaseConfigured()) return null;
   if (!client) {
     client = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      getNormalizedSupabaseUrl(),
+      cleanEnvValue(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY),
       {
         realtime: {
           params: {
