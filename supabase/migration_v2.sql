@@ -33,7 +33,20 @@ begin
   end if;
 end $$;
 
-alter publication supabase_realtime add table public.audit_logs;
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'audit_logs'
+  ) then
+    alter publication supabase_realtime add table public.audit_logs;
+  end if;
+exception
+  when duplicate_object then null;
+end $$;
 
 create or replace function public.get_trip_members_safe(p_trip_id uuid)
 returns table (
@@ -83,3 +96,6 @@ as $$
       and (m.passcode is null or m.passcode = '' or m.passcode = p_pin_hash)
   );
 $$;
+
+grant execute on function public.get_trip_members_safe(uuid) to anon, authenticated;
+grant execute on function public.verify_member_pin(uuid, text) to anon, authenticated;

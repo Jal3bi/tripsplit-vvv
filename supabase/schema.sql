@@ -140,14 +140,34 @@ create policy "Public split access" on public.expense_splits for all using (true
 create policy "Public settlement access" on public.settlement_payments for all using (true) with check (true);
 create policy "Public audit access" on public.audit_logs for all using (true) with check (true);
 
--- Enable Supabase Realtime for collaborative live updates
-alter publication supabase_realtime add table public.trips;
-alter publication supabase_realtime add table public.members;
-alter publication supabase_realtime add table public.stops;
-alter publication supabase_realtime add table public.expenses;
-alter publication supabase_realtime add table public.expense_splits;
-alter publication supabase_realtime add table public.settlement_payments;
-alter publication supabase_realtime add table public.audit_logs;
+-- Enable Supabase Realtime for collaborative live updates (idempotent)
+do $$
+declare
+  tbl text;
+begin
+  foreach tbl in array array[
+    'trips',
+    'members',
+    'stops',
+    'expenses',
+    'expense_splits',
+    'settlement_payments',
+    'audit_logs'
+  ]
+  loop
+    if not exists (
+      select 1
+      from pg_publication_tables
+      where pubname = 'supabase_realtime'
+        and schemaname = 'public'
+        and tablename = tbl
+    ) then
+      execute format('alter publication supabase_realtime add table public.%I', tbl);
+    end if;
+  end loop;
+exception
+  when duplicate_object then null;
+end $$;
 
 -- Server-side Member PIN verification & safe member listing (never leaks passcode hashes to browsers)
 create or replace function public.get_trip_members_safe(p_trip_id uuid)
@@ -198,3 +218,6 @@ as $$
       and (m.passcode is null or m.passcode = '' or m.passcode = p_pin_hash)
   );
 $$;
+
+grant execute on function public.get_trip_members_safe(uuid) to anon, authenticated;
+grant execute on function public.verify_member_pin(uuid, text) to anon, authenticated;
