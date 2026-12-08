@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import {
   AlertCircle,
   BookmarkCheck,
@@ -41,6 +41,7 @@ import type {
   Stop,
   Trip,
 } from '@/lib/types';
+import { ModalDialog } from './ModalDialog';
 
 interface ExpensesTabProps {
   trip: Trip;
@@ -122,7 +123,7 @@ async function compressReceiptImage(file: File): Promise<string> {
   });
 }
 
-export function ExpensesTab({
+export const ExpensesTab = memo(function ExpensesTab({
   trip,
   members,
   stops,
@@ -908,16 +909,18 @@ export function ExpensesTab({
                           onClick={() => openEditModal(exp)}
                           className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-[#FF5A5F] dark:hover:bg-rose-950/60"
                           title="Edit expense"
+                          aria-label={`Edit expense ${exp.title}`}
                         >
-                          <Edit3 className="h-4 w-4" />
+                          <Edit3 aria-hidden="true" className="h-4 w-4" />
                         </button>
                         <button
                           type="button"
                           onClick={() => onDeleteExpense(exp)}
                           className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/60"
                           title="Delete expense"
+                          aria-label={`Delete expense ${exp.title}`}
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <Trash2 aria-hidden="true" className="h-4 w-4" />
                         </button>
                       </div>
                     )}
@@ -930,25 +933,30 @@ export function ExpensesTab({
       )}
 
       {/* Receipt Lightbox Modal */}
-      {lightboxReceipt && (
-        <div
-          onClick={() => setLightboxReceipt(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="max-w-lg rounded-2xl border border-slate-700 bg-white p-4 shadow-2xl dark:bg-slate-900"
-          >
+      <ModalDialog
+        open={Boolean(lightboxReceipt)}
+        onClose={() => setLightboxReceipt(null)}
+        titleId="receipt-lightbox-title"
+        maxWidthClassName="max-w-lg"
+        backdropClassName="bg-slate-950/80 backdrop-blur-sm"
+        panelClassName="border border-slate-700 bg-white p-4 shadow-2xl dark:bg-slate-900"
+      >
+        {lightboxReceipt && (
+          <>
             <div className="mb-3 flex items-center justify-between">
-              <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+              <h4
+                id="receipt-lightbox-title"
+                className="text-sm font-bold text-slate-900 dark:text-white"
+              >
                 Receipt — {lightboxReceipt.title}
               </h4>
               <button
                 type="button"
                 onClick={() => setLightboxReceipt(null)}
+                aria-label="Close receipt preview"
                 className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
               >
-                <X className="h-4 w-4" />
+                <X aria-hidden="true" className="h-4 w-4" />
               </button>
             </div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -957,28 +965,39 @@ export function ExpensesTab({
               alt={`Receipt for ${lightboxReceipt.title}`}
               className="max-h-[70vh] w-full rounded-xl object-contain"
             />
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </ModalDialog>
 
       {/* Add / Edit Expense Modal */}
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/60 p-4 backdrop-blur-sm">
-          <div className="my-8 w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-              {editingExpense ? 'Edit Expense' : 'Add Shared Expense'}
-            </h3>
-            <p className="mt-0.5 text-xs font-medium text-[#FF5A5F]">
-              {CATEGORY_REACTIONS[category].prompt}
-            </p>
+      <ModalDialog
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        titleId="expense-modal-title"
+        maxWidthClassName="max-w-xl"
+        backdropClassName="bg-slate-900/60 backdrop-blur-sm"
+        panelClassName="my-8 border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900"
+      >
+        <h3
+          id="expense-modal-title"
+          className="text-lg font-bold text-slate-900 dark:text-white"
+        >
+          {editingExpense ? 'Edit Expense' : 'Add Shared Expense'}
+        </h3>
+        <p className="mt-0.5 text-xs font-medium text-[#FF5A5F]">
+          {CATEGORY_REACTIONS[category].prompt}
+        </p>
 
-            <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-              {errorMsg && (
-                <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-300">
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>{errorMsg}</span>
-                </div>
-              )}
+        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+          {errorMsg && (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-300"
+            >
+              <AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{errorMsg}</span>
+            </div>
+          )}
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div className="sm:col-span-2">
@@ -1392,8 +1411,9 @@ export function ExpensesTab({
                         onClick={() => setReceiptUrl(null)}
                         className="rounded-lg p-1.5 text-xs text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/60"
                         title="Remove receipt"
+                        aria-label="Remove attached receipt photo"
                       >
-                        <X className="h-4 w-4" />
+                        <X aria-hidden="true" className="h-4 w-4" />
                       </button>
                     )}
                   </div>
@@ -1428,9 +1448,7 @@ export function ExpensesTab({
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </ModalDialog>
     </div>
   );
-}
+});

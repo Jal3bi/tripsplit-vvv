@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { ThemeToggle } from '@/components/ThemeProvider';
 import { TripSplitLogo } from '@/components/TripSplitLogo';
+import { ModalDialog } from '@/components/ModalDialog';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import {
   createTrip,
@@ -471,216 +472,264 @@ export default function HomePage() {
       </main>
 
       {/* Create New Trip Modal */}
-      {createOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4">
-          <div className="my-8 w-full max-w-lg rounded-xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
-            <h2 className="font-display text-xl font-bold text-[#1A2340] dark:text-white">
-              Create a New Group Trip
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              You will be created as the Trip Admin and receive a shareable join code.
-            </p>
+      <ModalDialog
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        titleId="create-trip-modal-title"
+        maxWidthClassName="max-w-lg"
+        panelClassName="my-8 border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900"
+      >
+        <h2
+          id="create-trip-modal-title"
+          className="font-display text-xl font-bold text-[#1A2340] dark:text-white"
+        >
+          Create a New Group Trip
+        </h2>
+        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+          You will be created as the Trip Admin and receive a shareable join code.
+        </p>
 
-            <form onSubmit={handleCreateTrip} className="mt-4 space-y-4">
-              {createErr && (
-                <div className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
-                  {createErr}
-                </div>
-              )}
+        <form onSubmit={handleCreateTrip} className="mt-4 space-y-4">
+          {createErr && (
+            <div
+              role="alert"
+              className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:bg-rose-950/60 dark:text-rose-300"
+            >
+              {createErr}
+            </div>
+          )}
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Trip Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Himachal Backpackers, Goa New Year"
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Origin City *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={origin}
-                    onChange={(e) => setOrigin(e.target.value)}
-                    placeholder="e.g. Delhi"
-                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Final Destination *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={destination}
-                    onChange={(e) => setDestination(e.target.value)}
-                    placeholder="e.g. Manali"
-                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Start Date *
-                  </label>
-                  <input
-                    type="date"
-                    required
-                    value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    End Date *
-                  </label>
-                  <input
-                    type="date"
-                    required
-                    value={endDate}
-                    onChange={(e) => setEndDate(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Currency
-                  </label>
-                  <select
-                    value={baseCurrency}
-                    onChange={(e) => setBaseCurrency(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                  >
-                    {Object.values(CURRENCY_META).map((c) => (
-                      <option key={c.code} value={c.code}>
-                        {c.symbol} {c.code}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Your Name (Trip Admin) *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={creatorName}
-                    onChange={(e) => setCreatorName(e.target.value)}
-                    placeholder="e.g. Aman"
-                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Initial Travel Mode
-                  </label>
-                  <select
-                    value={travelMode}
-                    onChange={(e) => setTravelMode(e.target.value as TravelMode)}
-                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                  >
-                    {(['car', 'train', 'bus', 'flight', 'bike', 'walking'] as TravelMode[]).map(
-                      (m) => (
-                        <option key={m} value={m}>
-                          {TRAVEL_MODE_META[m].label}
-                        </option>
-                      )
-                    )}
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="creator-pin-input"
-                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
-                  >
-                    Your 4-Digit Admin PIN *
-                  </label>
-                  <input
-                    id="creator-pin-input"
-                    type="password"
-                    inputMode="numeric"
-                    autoComplete="new-password"
-                    maxLength={4}
-                    required
-                    value={creatorPasscode}
-                    onChange={(e) => setCreatorPasscode(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                    placeholder="e.g. 1234"
-                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 font-mono text-sm tracking-widest text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                  />
-                  <p className="mt-1 text-[10px] text-slate-400">
-                    Prevents other trip members from accessing your Admin controls.
-                  </p>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Your UPI ID (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    value={creatorUpi}
-                    onChange={(e) => setCreatorUpi(e.target.value)}
-                    placeholder="e.g. aman@okaxis"
-                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Optional Group Budget Target ({CURRENCY_META[baseCurrency]?.symbol ?? baseCurrency})
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  step="100"
-                  value={budgetInput}
-                  onChange={(e) => setBudgetInput(e.target.value)}
-                  placeholder="e.g. 40000 (enables live burn-rate meter)"
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 font-mono text-xs text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setCreateOpen(false)}
-                  className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={creating}
-                  className="rounded-lg bg-[#FF5A5F] px-5 py-2 text-xs font-semibold text-white hover:bg-[#e14b50] disabled:opacity-50"
-                >
-                  {creating ? 'Creating...' : 'Create Trip'}
-                </button>
-              </div>
-            </form>
+          <div>
+            <label
+              htmlFor="create-trip-name"
+              className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+            >
+              Trip Name *
+            </label>
+            <input
+              id="create-trip-name"
+              type="text"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Himachal Backpackers, Goa New Year"
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            />
           </div>
-        </div>
-      )}
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="create-trip-origin"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+              >
+                Origin City *
+              </label>
+              <input
+                id="create-trip-origin"
+                type="text"
+                required
+                value={origin}
+                onChange={(e) => setOrigin(e.target.value)}
+                placeholder="e.g. Delhi"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="create-trip-dest"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+              >
+                Final Destination *
+              </label>
+              <input
+                id="create-trip-dest"
+                type="text"
+                required
+                value={destination}
+                onChange={(e) => setDestination(e.target.value)}
+                placeholder="e.g. Manali"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div>
+              <label
+                htmlFor="create-trip-start"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+              >
+                Start Date *
+              </label>
+              <input
+                id="create-trip-start"
+                type="date"
+                required
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="create-trip-end"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+              >
+                End Date *
+              </label>
+              <input
+                id="create-trip-end"
+                type="date"
+                required
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="create-trip-currency"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+              >
+                Currency
+              </label>
+              <select
+                id="create-trip-currency"
+                value={baseCurrency}
+                onChange={(e) => setBaseCurrency(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              >
+                {Object.values(CURRENCY_META).map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.symbol} {c.code}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="create-trip-creator"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+              >
+                Your Name (Trip Admin) *
+              </label>
+              <input
+                id="create-trip-creator"
+                type="text"
+                required
+                value={creatorName}
+                onChange={(e) => setCreatorName(e.target.value)}
+                placeholder="e.g. Aman"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="create-trip-mode"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+              >
+                Initial Travel Mode
+              </label>
+              <select
+                id="create-trip-mode"
+                value={travelMode}
+                onChange={(e) => setTravelMode(e.target.value as TravelMode)}
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              >
+                {(['car', 'train', 'bus', 'flight', 'bike', 'walking'] as TravelMode[]).map(
+                  (m) => (
+                    <option key={m} value={m}>
+                      {TRAVEL_MODE_META[m].label}
+                    </option>
+                  )
+                )}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="creator-pin-input"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+              >
+                Your 4-Digit Admin PIN *
+              </label>
+              <input
+                id="creator-pin-input"
+                type="password"
+                inputMode="numeric"
+                autoComplete="new-password"
+                maxLength={4}
+                required
+                value={creatorPasscode}
+                onChange={(e) => setCreatorPasscode(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                placeholder="e.g. 1234"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 font-mono text-sm tracking-widest text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+              <p className="mt-1 text-[10px] text-slate-400">
+                Prevents other trip members from accessing your Admin controls.
+              </p>
+            </div>
+            <div>
+              <label
+                htmlFor="create-trip-upi"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+              >
+                Your UPI ID (Optional)
+              </label>
+              <input
+                id="create-trip-upi"
+                type="text"
+                value={creatorUpi}
+                onChange={(e) => setCreatorUpi(e.target.value)}
+                placeholder="e.g. aman@okaxis"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="create-trip-budget"
+              className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+            >
+              Optional Group Budget Target ({CURRENCY_META[baseCurrency]?.symbol ?? baseCurrency})
+            </label>
+            <input
+              id="create-trip-budget"
+              type="number"
+              min="0"
+              step="100"
+              value={budgetInput}
+              onChange={(e) => setBudgetInput(e.target.value)}
+              placeholder="e.g. 40000 (enables live burn-rate meter)"
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 font-mono text-xs text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setCreateOpen(false)}
+              className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={creating}
+              className="rounded-lg bg-[#FF5A5F] px-5 py-2 text-xs font-semibold text-white hover:bg-[#e14b50] disabled:opacity-50"
+            >
+              {creating ? 'Creating...' : 'Create Trip'}
+            </button>
+          </div>
+        </form>
+      </ModalDialog>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
 import {
   ArrowDown,
   ArrowUp,
@@ -24,8 +25,20 @@ import {
   formatDurationHours,
 } from '@/lib/tripsplit-engine';
 import type { Member, Stop, TravelMode } from '@/lib/types';
-import { RouteMap } from './RouteMap';
+import { ModalDialog } from './ModalDialog';
 import { TravelModeIcon } from './TravelModeIcon';
+
+const RouteMap = dynamic(
+  () => import('./RouteMap').then((mod) => mod.RouteMap),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-72 items-center justify-center rounded-2xl border border-slate-200 bg-white text-xs font-medium text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+        Loading interactive route map...
+      </div>
+    ),
+  }
+);
 
 interface RouteTabProps {
   stops: Stop[];
@@ -69,7 +82,7 @@ function toDatetimeLocalValue(iso: string | null): string {
   )}:${pad(d.getMinutes())}`;
 }
 
-export function RouteTab({
+export const RouteTab = memo(function RouteTab({
   stops,
   members,
   actingMember,
@@ -400,37 +413,41 @@ export function RouteTab({
                           <button
                             type="button"
                             title="Move up"
+                            aria-label={`Move ${stop.name} earlier in route`}
                             disabled={isFirst}
                             onClick={() => moveStop(idx, -1)}
                             className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30 dark:hover:bg-slate-800 dark:hover:text-slate-200"
                           >
-                            <ArrowUp className="h-3.5 w-3.5" />
+                            <ArrowUp aria-hidden="true" className="h-3.5 w-3.5" />
                           </button>
                           <button
                             type="button"
                             title="Move down"
+                            aria-label={`Move ${stop.name} later in route`}
                             disabled={isLast}
                             onClick={() => moveStop(idx, 1)}
                             className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30 dark:hover:bg-slate-800 dark:hover:text-slate-200"
                           >
-                            <ArrowDown className="h-3.5 w-3.5" />
+                            <ArrowDown aria-hidden="true" className="h-3.5 w-3.5" />
                           </button>
                           <button
                             type="button"
                             title="Edit stop"
+                            aria-label={`Edit stop ${stop.name}`}
                             onClick={() => openEditModal(stop)}
                             className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-[#FF5A5F] dark:hover:bg-rose-950/60"
                           >
-                            <Edit3 className="h-3.5 w-3.5" />
+                            <Edit3 aria-hidden="true" className="h-3.5 w-3.5" />
                           </button>
                           {sortedStops.length > 2 && (
                             <button
                               type="button"
                               title="Remove stop"
+                              aria-label={`Remove stop ${stop.name}`}
                               onClick={() => onDeleteStop(stop.id)}
                               className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/60"
                             >
-                              <Trash2 className="h-3.5 w-3.5" />
+                              <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                             </button>
                           )}
                         </div>
@@ -682,145 +699,177 @@ export function RouteTab({
       </div>
 
       {/* Add / Edit Stop Modal */}
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-              {editingStop
-                ? `Edit Stop: ${editingStop.name}`
-                : insertAtStart
-                  ? 'Add Starting Stop'
-                  : insertAfterId
-                    ? `Insert Stop After ${
-                        sortedStops.find((s) => s.id === insertAfterId)?.name ?? 'Stop'
-                      }`
-                    : 'Add New Stop'}
-            </h3>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Updates sync automatically for all trip members.
-            </p>
+      <ModalDialog
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        titleId="stop-modal-title"
+        maxWidthClassName="max-w-lg"
+        backdropClassName="bg-slate-900/60 backdrop-blur-sm"
+      >
+        <h3
+          id="stop-modal-title"
+          className="text-lg font-bold text-slate-900 dark:text-white"
+        >
+          {editingStop
+            ? `Edit Stop: ${editingStop.name}`
+            : insertAtStart
+              ? 'Add Starting Stop'
+              : insertAfterId
+                ? `Insert Stop After ${
+                    sortedStops.find((s) => s.id === insertAfterId)?.name ?? 'Stop'
+                  }`
+                : 'Add New Stop'}
+        </h3>
+        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          Updates sync automatically for all trip members.
+        </p>
 
-            <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-              {errorMsg && (
-                <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-300">
-                  {errorMsg}
-                </div>
-              )}
+        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+          {errorMsg && (
+            <div
+              role="alert"
+              className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-300"
+            >
+              {errorMsg}
+            </div>
+          )}
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Stop / City Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Ajmer, Pushkar, Manali..."
-                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Planned Arrival
-                  </label>
-                  <input
-                    type="datetime-local"
-                    value={arrivalLocal}
-                    onChange={(e) => {
-                      setArrivalLocal(e.target.value);
-                      autoComputeDuration(e.target.value, departureLocal);
-                    }}
-                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Planned Departure
-                  </label>
-                  <input
-                    type="datetime-local"
-                    value={departureLocal}
-                    onChange={(e) => {
-                      setDepartureLocal(e.target.value);
-                      autoComputeDuration(arrivalLocal, e.target.value);
-                    }}
-                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Duration of Stay (hours)
-                  </label>
-                  <input
-                    type="number"
-                    step="0.5"
-                    min="0"
-                    value={durationHours}
-                    onChange={(e) => setDurationHours(e.target.value)}
-                    placeholder="Auto-calculated or enter hours"
-                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Travel Mode to Next Stop
-                  </label>
-                  <select
-                    value={travelMode === 'none' ? 'car' : travelMode}
-                    onChange={(e) => setTravelMode(e.target.value as TravelMode)}
-                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                  >
-                    {TRAVEL_MODES.map((m) => (
-                      <option key={m} value={m}>
-                        {m === 'walking'
-                          ? `${TRAVEL_MODE_META[m].label} (≤${MAX_WALKING_LEG_KM} km legs)`
-                          : TRAVEL_MODE_META[m].label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Notes
-                </label>
-                <textarea
-                  rows={2}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Hotel check-in info, train number, sightseeing ideas..."
-                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="rounded-xl bg-[#FF5A5F] px-5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#e14b50] disabled:opacity-50"
-                >
-                  {saving ? 'Saving...' : editingStop ? 'Save Changes' : 'Add Stop'}
-                </button>
-              </div>
-            </form>
+          <div>
+            <label
+              htmlFor="stop-name-input"
+              className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+            >
+              Stop / City Name *
+            </label>
+            <input
+              id="stop-name-input"
+              type="text"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Ajmer, Pushkar, Manali..."
+              className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            />
           </div>
-        </div>
-      )}
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="stop-arrival-input"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+              >
+                Planned Arrival
+              </label>
+              <input
+                id="stop-arrival-input"
+                type="datetime-local"
+                value={arrivalLocal}
+                onChange={(e) => {
+                  setArrivalLocal(e.target.value);
+                  autoComputeDuration(e.target.value, departureLocal);
+                }}
+                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="stop-departure-input"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+              >
+                Planned Departure
+              </label>
+              <input
+                id="stop-departure-input"
+                type="datetime-local"
+                value={departureLocal}
+                onChange={(e) => {
+                  setDepartureLocal(e.target.value);
+                  autoComputeDuration(arrivalLocal, e.target.value);
+                }}
+                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="stop-duration-input"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+              >
+                Duration of Stay (hours)
+              </label>
+              <input
+                id="stop-duration-input"
+                type="number"
+                step="0.5"
+                min="0"
+                value={durationHours}
+                onChange={(e) => setDurationHours(e.target.value)}
+                placeholder="Auto-calculated or enter hours"
+                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="stop-mode-select"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+              >
+                Travel Mode to Next Stop
+              </label>
+              <select
+                id="stop-mode-select"
+                value={travelMode === 'none' ? 'car' : travelMode}
+                onChange={(e) => setTravelMode(e.target.value as TravelMode)}
+                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              >
+                {TRAVEL_MODES.map((m) => (
+                  <option key={m} value={m}>
+                    {m === 'walking'
+                      ? `${TRAVEL_MODE_META[m].label} (≤${MAX_WALKING_LEG_KM} km legs)`
+                      : TRAVEL_MODE_META[m].label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="stop-notes-input"
+              className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+            >
+              Notes
+            </label>
+            <textarea
+              id="stop-notes-input"
+              rows={2}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Hotel check-in info, train number, sightseeing ideas..."
+              className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-[#FF5A5F] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="rounded-xl bg-[#FF5A5F] px-5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#e14b50] disabled:opacity-50"
+            >
+              {saving ? 'Saving...' : editingStop ? 'Save Changes' : 'Add Stop'}
+            </button>
+          </div>
+        </form>
+      </ModalDialog>
     </div>
   );
-}
+});

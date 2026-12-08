@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tripsplit-pwa-v2';
+const CACHE_NAME = 'tripsplit-pwa-v3';
 const APP_SHELL = ['/', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -19,33 +19,49 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+function isCacheableStaticAsset(url) {
+  if (url.origin !== self.location.origin) return false;
+  return (
+    url.pathname.startsWith('/_next/static/') ||
+    url.pathname === '/icon.svg' ||
+    url.pathname === '/manifest.webmanifest'
+  );
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // Never cache Supabase API / realtime requests here (app caches bundles in localStorage)
-  if (url.hostname.includes('supabase.co') || url.pathname.startsWith('/rest/')) {
+  // Never intercept Supabase or API requests
+  if (
+    url.hostname.includes('supabase.co') ||
+    url.pathname.startsWith('/rest/') ||
+    url.pathname.startsWith('/api/')
+  ) {
     return;
   }
 
-  // Network-first for HTML navigation & Next.js chunks, falling back to cache when offline
-  if (
-    !url.pathname.startsWith('/api/') &&
-    (req.mode === 'navigate' || url.origin === self.location.origin)
-  ) {
+  // Immutable static assets: cache-first with network fallback
+  if (isCacheableStaticAsset(url)) {
     event.respondWith(
-      fetch(req)
-        .then((res) => {
-          if (res && res.status === 200 && res.type === 'basic' && req.mode !== 'navigate') {
-            const clone = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, clone)).catch(() => {});
-          }
-          return res;
-        })
-        .catch(() =>
-          caches.match(req).then((cached) => cached || caches.match('/'))
-        )
+      caches.match(req).then(
+        (cached) =>
+          cached ||
+          fetch(req).then((res) => {
+            if (res && res.status === 200 && res.type === 'basic') {
+              const clone = res.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(req, clone)).catch(() => {});
+            }
+            return res;
+          })
+      )
     );
+    return;
+  }
+
+  // App shell HTML navigations: network-first, falling back strictly to pre-cached shell
+  if (req.mode === 'navigate') {
+    event.respondWith(fetch(req).catch(() => caches.match('/')));
   }
 });

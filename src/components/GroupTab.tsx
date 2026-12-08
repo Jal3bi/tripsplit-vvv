@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import {
   Check,
   Copy,
@@ -11,6 +11,7 @@ import {
   UserMinus,
   UserPlus,
 } from 'lucide-react';
+import { ModalDialog } from './ModalDialog';
 import type { Member, MemberRole, Trip } from '@/lib/types';
 
 interface GroupTabProps {
@@ -41,7 +42,7 @@ function toDatetimeLocal(iso: string): string {
   )}:${pad(d.getMinutes())}`;
 }
 
-export function GroupTab({
+export const GroupTab = memo(function GroupTab({
   trip,
   members,
   actingMember,
@@ -298,12 +299,13 @@ export function GroupTab({
               <button
                 type="button"
                 onClick={copyJoinCode}
+                aria-label="Copy join code"
                 className="inline-flex items-center gap-1 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-[#1A2340] hover:bg-slate-100"
               >
                 {copiedCode ? (
-                  <Check className="h-3.5 w-3.5 text-emerald-600" />
+                  <Check aria-hidden="true" className="h-3.5 w-3.5 text-emerald-600" />
                 ) : (
-                  <Copy className="h-3.5 w-3.5" />
+                  <Copy aria-hidden="true" className="h-3.5 w-3.5" />
                 )}
                 {copiedCode ? 'Copied' : 'Copy Code'}
               </button>
@@ -312,11 +314,19 @@ export function GroupTab({
             <button
               type="button"
               onClick={copyInviteLink}
+              aria-label="Copy shareable invite link"
               className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#FF5A5F] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#e14b50]"
             >
-              {copiedLink ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+              {copiedLink ? (
+                <Check aria-hidden="true" className="h-4 w-4" />
+              ) : (
+                <Copy aria-hidden="true" className="h-4 w-4" />
+              )}
               {copiedLink ? 'Invite Link Copied!' : 'Copy Shareable Invite Link'}
             </button>
+            <span className="sr-only" role="status" aria-live="polite">
+              {copiedLink ? 'Invite link copied to clipboard.' : copiedCode ? 'Join code copied.' : ''}
+            </span>
           </div>
         </div>
 
@@ -332,16 +342,23 @@ export function GroupTab({
 
             <form onSubmit={handleAddMemberSubmit} className="mt-3 space-y-3">
               {err && (
-                <div className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
+                <div
+                  role="alert"
+                  className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:bg-rose-950/60 dark:text-rose-300"
+                >
                   {err}
                 </div>
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label
+                  htmlFor="add-member-name"
+                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                >
                   Member Name *
                 </label>
                 <input
+                  id="add-member-name"
                   type="text"
                   required
                   value={newName}
@@ -353,10 +370,14 @@ export function GroupTab({
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <label
+                    htmlFor="add-member-join"
+                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                  >
                     Join Date &amp; Time
                   </label>
                   <input
+                    id="add-member-join"
                     type="datetime-local"
                     value={joinLocal}
                     onChange={(e) => setJoinLocal(e.target.value)}
@@ -364,12 +385,17 @@ export function GroupTab({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <label
+                    htmlFor="add-member-pin"
+                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                  >
                     4-Digit PIN (Optional)
                   </label>
                   <input
+                    id="add-member-pin"
                     type="password"
                     inputMode="numeric"
+                    autoComplete="new-password"
                     maxLength={4}
                     value={newPin}
                     onChange={(e) => setNewPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
@@ -380,10 +406,14 @@ export function GroupTab({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label
+                  htmlFor="add-member-upi"
+                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                >
                   UPI ID (Optional)
                 </label>
                 <input
+                  id="add-member-upi"
                   type="text"
                   value={newUpi}
                   onChange={(e) => setNewUpi(e.target.value)}
@@ -417,10 +447,18 @@ export function GroupTab({
       </div>
 
       {/* Mark Member Left Modal */}
-      {leavingMember && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
-          <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">
+      <ModalDialog
+        open={Boolean(leavingMember)}
+        onClose={() => setLeavingMember(null)}
+        titleId="leave-member-modal-title"
+        maxWidthClassName="max-w-md"
+      >
+        {leavingMember && (
+          <>
+            <h3
+              id="leave-member-modal-title"
+              className="text-base font-bold text-slate-900 dark:text-white"
+            >
               Mark {leavingMember.name} as Left
             </h3>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
@@ -429,10 +467,14 @@ export function GroupTab({
             </p>
             <form onSubmit={confirmMarkLeft} className="mt-4 space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label
+                  htmlFor="leave-datetime-input"
+                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                >
                   Departure Date &amp; Time
                 </label>
                 <input
+                  id="leave-datetime-input"
                   type="datetime-local"
                   required
                   value={leaveLocal}
@@ -456,9 +498,9 @@ export function GroupTab({
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </ModalDialog>
     </div>
   );
-}
+});

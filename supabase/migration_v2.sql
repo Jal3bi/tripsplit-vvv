@@ -99,3 +99,18 @@ $$;
 
 grant execute on function public.get_trip_members_safe(uuid) to anon, authenticated;
 grant execute on function public.verify_member_pin(uuid, text) to anon, authenticated;
+
+-- Column-level safeguard: prevent direct REST selects from reading members.passcode hashes
+revoke select on public.members from anon, authenticated;
+grant select (
+  id,
+  trip_id,
+  name,
+  role,
+  status,
+  joined_at,
+  left_at,
+  avatar_color,
+  upi_id,
+  created_at
+) on public.members to anon, authenticated;

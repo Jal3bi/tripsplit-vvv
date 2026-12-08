@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { memo, useEffect, useMemo, useRef } from 'react';
 import 'leaflet/dist/leaflet.css';
 import type { Stop, TravelMode } from '@/lib/types';
 import { TRAVEL_MODE_META, estimateLegTravel } from '@/lib/tripsplit-engine';
@@ -12,14 +12,30 @@ interface RouteMapProps {
   onSelectStop?: (stopId: string) => void;
 }
 
-export function RouteMap({ stops, selectedStopId, onSelectStop }: RouteMapProps) {
+export const RouteMap = memo(function RouteMap({
+  stops,
+  selectedStopId,
+  onSelectStop,
+}: RouteMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<import('leaflet').Map | null>(null);
   const layerGroupRef = useRef<import('leaflet').LayerGroup | null>(null);
 
-  const geocodedStops = stops.filter(
-    (s) => typeof s.lat === 'number' && typeof s.lng === 'number'
+  const geocodedStops = useMemo(
+    () =>
+      stops.filter((s) => typeof s.lat === 'number' && typeof s.lng === 'number'),
+    [stops]
   );
+
+  const legendModes = useMemo(() => {
+    const activeModes: TravelMode[] = [];
+    for (let i = 0; i < geocodedStops.length - 1; i++) {
+      const raw = geocodedStops[i].travel_mode_to_next;
+      const m: TravelMode = raw === 'none' ? 'car' : raw;
+      if (!activeModes.includes(m)) activeModes.push(m);
+    }
+    return activeModes.length > 0 ? activeModes : (['train', 'car', 'bus'] as TravelMode[]);
+  }, [geocodedStops]);
 
   useEffect(() => {
     let isMounted = true;
@@ -194,33 +210,24 @@ export function RouteMap({ stops, selectedStopId, onSelectStop }: RouteMapProps)
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-slate-200/70 pt-1.5 text-[11px] dark:border-slate-800">
-          {(() => {
-            const activeModes: TravelMode[] = [];
-            for (let i = 0; i < geocodedStops.length - 1; i++) {
-              const raw = geocodedStops[i].travel_mode_to_next;
-              const m: TravelMode = raw === 'none' ? 'car' : raw;
-              if (!activeModes.includes(m)) activeModes.push(m);
-            }
-            const legendModes: TravelMode[] =
-              activeModes.length > 0 ? activeModes : ['train', 'car', 'bus'];
-            return legendModes.map((m) => (
-              <span key={m} className="inline-flex items-center gap-1.5">
-                <span
-                  className="inline-block h-0.5 w-3.5"
-                  style={{
-                    backgroundColor: TRAVEL_MODE_META[m].color,
-                    borderTop:
-                      m === 'flight' || m === 'walking'
-                        ? `2px dashed ${TRAVEL_MODE_META[m].color}`
-                        : undefined,
-                  }}
-                />
-                {TRAVEL_MODE_META[m].label}
-              </span>
-            ));
-          })()}
+          {legendModes.map((m) => (
+            <span key={m} className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="inline-block h-0.5 w-3.5"
+                style={{
+                  backgroundColor: TRAVEL_MODE_META[m].color,
+                  borderTop:
+                    m === 'flight' || m === 'walking'
+                      ? `2px dashed ${TRAVEL_MODE_META[m].color}`
+                      : undefined,
+                }}
+              />
+              {TRAVEL_MODE_META[m].label}
+            </span>
+          ))}
         </div>
       </div>
     </div>
   );
-}
+});

@@ -1,5 +1,6 @@
 'use client';
 
+import { memo, useMemo } from 'react';
 import { ArrowRight, CheckCircle2, Scale, TrendingDown, TrendingUp } from 'lucide-react';
 import { formatMoney } from '@/lib/tripsplit-engine';
 import type { Member, Trip, TripAnalysis } from '@/lib/types';
@@ -10,8 +11,15 @@ interface BalancesTabProps {
   analysis: TripAnalysis;
 }
 
-export function BalancesTab({ trip, members, analysis }: BalancesTabProps) {
-  const memberMap = new Map(members.map((m) => [m.id, m]));
+export const BalancesTab = memo(function BalancesTab({
+  trip,
+  members,
+  analysis,
+}: BalancesTabProps) {
+  const memberMap = useMemo(
+    () => new Map(members.map((m) => [m.id, m])),
+    [members]
+  );
 
   return (
     <div className="space-y-6">
@@ -173,4 +181,4 @@ export function BalancesTab({ trip, members, analysis }: BalancesTabProps) {
       </div>
     </div>
   );
-}
+});

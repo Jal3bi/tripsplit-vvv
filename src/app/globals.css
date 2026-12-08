@@ -16,6 +16,28 @@
   }
 }
 
+/* Keyboard accessibility focus-visible indicator across controls */
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid #ff5a5f;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .animate-spin,
+  .animate-pulse,
+  .animate-bounce {
+    animation: none !important;
+  }
+}
+
 /* Trap Leaflet internal z-indices (400-1000) inside their own stacking context */
 .leaflet-container {
   isolation: isolate;

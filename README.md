@@ -1,5 +1,7 @@
 # TripSplit — Collaborative Group Trip Planner & Smart Expense Settlement
 
+[![CI](https://github.com/Jal3bi/tripsplit-vvv/actions/workflows/ci.yml/badge.svg)](https://github.com/Jal3bi/tripsplit-vvv/actions/workflows/ci.yml)
+
 **TripSplit** is a real-time, multi-user web application for planning multi-stop group trips, tracking shared expenses with mid-trip joiner/leaver rules, and automatically generating a fair, near-minimal end-of-trip settlement plan (at most $N - 1$ transfers).
 
 > Built for **GDG IIT Patna × Hack2Skill — TripSplit**.
@@ -173,8 +175,9 @@ Open `http://localhost:3000`.
 
 ## Known Limitations & Design Tradeoffs
 
-- **RLS & Passwordless Access Tradeoff**: Member 4-digit PINs are salted per trip (`tripId:pin`) and SHA-256 hashed (`crypto.ts`), and member reads omit the `passcode` column via `get_trip_members_safe` while seat sign-ins verify against `verify_member_pin`. However, to allow instant join-code entry without account sign-up, table RLS policies allow `anon` access across trips. A production multi-tenant deployment should pair Supabase Anonymous/OTP Auth with `auth.uid()` membership RLS policies.
+- **RLS & Passwordless Access Tradeoff**: Direct `SELECT` on `public.members.passcode` is revoked for `anon`/`authenticated` roles (`schema.sql` / `migration_v2.sql`), member reads use `get_trip_members_safe`, `hashMemberPin` requires Web Crypto SHA-256 (`crypto.subtle` — no non-cryptographic fallback), seat sign-ins verify hashes server-side via `verify_member_pin` RPC, and the UI enforces a 15-second cooldown after 5 failed PIN attempts. However, because this MVP uses link/join-code access without Supabase Auth sessions, table RLS policies permit `anon` writes across trips and server-side rate limiting on RPC calls is absent. Production multi-tenant deployments should pair Supabase Anonymous/OTP Auth with `auth.uid()` membership RLS policies.
 - **Single Base Currency**: Each trip chooses one base currency (`INR`, `USD`, `EUR`, etc.) stored in integer minor units (`amount_cents`). Mixed-currency expenses with live exchange rates are not yet supported.
 - **Near-Minimal Settlement**: Exact global minimization of settlement edges across arbitrary bipartite graphs is NP-hard (subset-sum). `simplifyDebts` guarantees at most $N - 1$ transfers via exact pair matching, 3-member zero-sum subgroup matching, and greedy pairing.
 - **Receipt Image Storage**: Uploaded receipt photos are resized and JPEG-compressed client-side into data URLs stored in `expenses.receipt_url` for zero-bucket setup simplicity rather than uploaded to object storage (Supabase Storage).
-- **Offline PWA Mode**: Installed PWAs cache the app shell and recently opened trip bundles in `localStorage` for offline viewing. Background mutation queuing when offline is not yet implemented—reconnect to sync edits.
+- **Offline PWA Mode**: The service worker caches immutable static assets and the app shell (`/`) while recently opened trip bundles are cached in `localStorage` for offline viewing. Background mutation queuing when offline is not yet implemented—reconnect to sync edits.
+- **Accessibility**: Modals use focus trapping, Escape handling, and focus restoration (`ModalDialog`); workspace tabs implement `role="tablist"` arrow-key navigation; SVG charts provide `role="img"` data summaries; live notices use `aria-live="polite"`; and `globals.css` enforces `:focus-visible` outlines and `prefers-reduced-motion`.
